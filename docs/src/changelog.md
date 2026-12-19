@@ -1,17 +1,27 @@
-## Unreleased
+## v0.5.2
 
 ### New features
 - GEDI L2A version 3 (released 2026). `granule`, `table`, `points`, `GEDI.Quality` and `search` work with version 3 files:
   - the `quality` column reads `l2a_quality_flag_rel3`, which replaces the version 2 `quality_flag`;
   - `GEDI.Quality` reads `l2_algrunflag` for the selected-algorithm checks, because version 3 has algorithm setting groups 1, 2, 5 and 10 instead of 1–6;
-  - `gedi_l2a_canopy_variables(g)` takes the granule to pick the right quality flag.
-- `gedi_version`, `gedi_algorithms` and `gedi_quality_path` describe the layout of a GEDI granule.
+  - `gedi_l2a_canopy_variables(; version)` takes the product version, as in `gedi_l2a_canopy_variables(version = 3)`, or a granule (`gedi_l2a_canopy_variables(g)`) for its version, to pick the right quality flag.
+- `gedi_version`, `gedi_algorithms` and `gedi_quality_path` describe the layout of a GEDI granule. `gedi_quality_path` also takes a product version.
+- `footprint(g)` returns the footprint of a granule as a `GeoInterface.MultiPolygon` of `[lon, lat]` points (EPSG:4326), or `nothing` if the granule has none. For a granule from `search`, these are the polygons of CMR in `g.polygons`, which keeps the `[lat, lon]` order of CMR (#118). For a local ICESat-2 granule, where `g.polygons` is empty, it reads the bounding polygons in `orbit_info` of the file. GEDI and ICESat files have no footprint, so for these it returns the bounding box (`GeoInterface.extent(g)`) as a polygon, with a warning (#120).
+- `Extent` is re-exported, so `search(...; extent = Extent(...))` works without adding Extents.jl (#117).
+- `Variable`, `Attribute` and the transforms `ToDateTime`, `ToDateTimeConst`, `ToBool`, `InvertBool`, `SliceRow` and `ExpandDims` are exported, and have docstrings (#121).
 
-### Breaking
+### Changed
 - `search(:GEDI, ...)` returns GEDI version 3 granules by default; pass `version = 2` for version 2.
-- `gedi_l2a_canopy_variables()` without a granule reads the version 3 quality flag; pass the granule (`gedi_l2a_canopy_variables(g)`) to match its version.
+
+### Deprecated
+- `points(g)`, and using a granule as a table (`DataFrame(g)`), which calls `points`. Use `table(g)` and `DataFrame(table(g))`; see the migration guide.
+- `gedi_l2a_canopy_variables()` without a version. Pass the product version or the granule, as in `gedi_l2a_canopy_variables(version = 3)` or `gedi_l2a_canopy_variables(g)`. Without them it still returns the version 2 variables.
 
 ### Fixed
+- The README and docs examples ran only with Extents.jl and DataFrames.jl added to the environment, and the README added a variable from the dataset `h_te_slope`, which doesn't exist; the ATL08 dataset is `land_segments/terrain/terrain_slope` (#117, #121).
+- `points(g)` for ATL08 version 7 failed with a `TypeError`, because version 7 stores `terrain_flg` and `ph_removal_flag` as `UInt8`.
+- The tests use version 7 ICESat-2 granules, and test that version 6 ATL03 and ATL08 granules still read.
+- `table(g)` ignored the transforms of `default_attributes`, and read the attributes of the first track for all tracks, so `strong_beam` and `detector_id` were the same for every beam. The `strong_beam` column is now a `Bool` and the ICESat-2 `detector_id` column an `Int8`, as documented and as `points` returns them, not the `String` of the HDF5 attribute.
 - `search(:GEDI, ...; id = ...)` found no version 3 granules, because CMR keeps the `.h5` extension in version 3 producer ids.
 - `points(g::GEDI_Granule; filtered = true)` ignored `rx_algrunflag`, and could keep shots whose selected algorithm it did not read.
 

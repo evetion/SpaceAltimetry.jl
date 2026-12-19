@@ -46,7 +46,7 @@ Because reads are lazy, the underlying HDF5 file handle stays open; call
 ### Level 2: Granule-aware (schema via dispatch)
 
 ```julia
-g = granule("ATL08_20201121151145_08920913_006_01.h5")
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 t = table(g)   # → PartitionedH5Table (one H5Table per track)
 df = DataFrame(t)
 ```
@@ -75,7 +75,7 @@ the nodata mask at construction time: `f = transform ∘ mask`.
 Pass transforms on the `Variable` spec itself:
 
 ```julia
-t = H5Table(file; vars=[
+t = SpaceAltimetry.H5Tables.H5Table(file; vars=[
     Variable(:quality, "data/quality_flag", Int8, InvertBool()),
     Variable(:time, "data/delta_time", Float64, ToDateTimeConst(0.0)),
 ])
@@ -116,7 +116,7 @@ lower-dimensional variables to match the global shape:
 t = explore(file)        # → H5Table with selected variables
 
 # Granule-aware (replicates across tracks):
-g = granule("ATL08_20201121151145_08920913_006_01.h5")
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 t = explore(g)           # → PartitionedH5Table
 ```
 

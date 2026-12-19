@@ -1,6 +1,6 @@
 # ATL03 — Geolocated Photons
 
-Version 6 — [User Guide](https://nsidc.org/sites/default/files/documents/user-guide/atl03-v006-userguide.pdf) ·  [ATBD](https://icesat-2.gsfc.nasa.gov/sites/default/files/page_files/ICESat2_ATL03_ATBD_r006.pdf)
+Version 7 — [User Guide](https://nsidc.org/sites/default/files/documents/user-guide/atl03-v007-userguide.pdf) · [ATBD](https://nsidc.org/sites/default/files/documents/technical-reference/icesat2_atl03_atbd_v007.pdf)
 
 ```@setup atl03
 using SpaceAltimetry
@@ -40,7 +40,7 @@ the ATLAS instrument. This is the highest-resolution ICESat-2 product.
 ```julia
 using SpaceAltimetry, DataFrames
 
-g = granule("ATL03_20201121151145_08920913_006_01.h5")
+g = granule("ATL03_20201121151145_08920913_007_01.h5")
 t = table(g)
 df = DataFrame(t)
 ```
@@ -65,4 +65,18 @@ SpaceAltimetry.default_tracks(g)
 df = DataFrame(t)
 # Keep only high-confidence photons
 filter!(:confidence => >=(3), df)
+```
+
+## Photon Quality
+
+The `:quality` column holds the `quality_ph` label of each photon, and
+[`ICESat2.Quality`](@ref) keeps the `nominal` photons. Version 7 added labels
+for photons in nearly (`tx_part_sat`) or fully (`tx_full_sat`) saturated
+pulses. Version 6 has no saturation flag, so there these photons are `nominal`.
+So on version 7, `ICESat2.Quality` also drops the photons in saturated pulses.
+To keep them:
+
+```julia
+df = DataFrame(table(g))
+filter!(:quality => in(("nominal", "tx_part_sat", "tx_full_sat")), df)
 ```

@@ -108,6 +108,16 @@ function DataAPI.metadata(t::AbstractTable, k; style::Bool = false)
     end
 end
 
+"""Warn that `points` is deprecated. Called by the public `points` methods, so it
+also covers using a granule as a table, which goes through `points`."""
+function _points_depwarn()
+    Base.depwarn(
+        "`points(g)` is deprecated, use `table(g)` instead. This includes using a granule " *
+        "as a table, as in `DataFrame(g)`: use `DataFrame(table(g))`. See the migration guide.",
+        :points,
+    )
+end
+
 Tables.istable(::Type{<:Granule}) = true
 Tables.columnaccess(::Type{<:Granule}) = true
 Tables.partitions(g::Granule) = points(g)
@@ -213,7 +223,10 @@ function _h5table_for_track(file::HDF5.File, g::Granule, track::AbstractString, 
         H5Tables.Variable(name = v.name, path = "$track/$(v.path)", f = v.f, eltype = v.eltype)
         for v in dvars
     ]
-    attrs = [a.name => "$track/$(a.attribute)" for a in default_attributes(g)]
+    attrs = [
+        H5Tables.Attribute(name = a.name, group = String(track), attribute = a.attribute, f = a.f)
+        for a in default_attributes(g)
+    ]
     source = GranuleSource(g, file, String(track))
     H5Tables.H5Table(source; vars, attrs, include_dimensions=false, nrow)
 end

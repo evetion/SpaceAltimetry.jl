@@ -53,6 +53,35 @@ function bounds(granule::ICESat2_Granule)
     end
 end
 
+# The files store bounding polygons in `orbit_info`: ATL03, ATL06 and ATL08 as
+# `bounding_polygon_lat<i>` and `bounding_polygon_lon<i>`, ATL12 as
+# `bounding_polygons/lat<i>` and `bounding_polygons/lon<i>`.
+function footprint(granule::ICESat2_Granule)
+    isempty(granule.polygons) || return _cmr_footprint(granule.polygons)
+    isfile(granule.url) || return nothing
+    polygons = HDF5.h5open(granule.url, "r") do file
+        polygons = MultiPolygonType()
+        haskey(file, "orbit_info") || return polygons
+        orbit_info = open_group(file, "orbit_info")
+        lat, lon = if haskey(orbit_info, "bounding_polygons")
+            "bounding_polygons/lat", "bounding_polygons/lon"
+        else
+            "bounding_polygon_lat", "bounding_polygon_lon"
+        end
+        i = 1
+        while haskey(orbit_info, "$lat$i") && haskey(orbit_info, "$lon$i")
+            lats = read_dataset(orbit_info, "$lat$i")
+            lons = read_dataset(orbit_info, "$lon$i")
+            ring = [[Float64(x), Float64(y)] for (x, y) in zip(lons, lats)]
+            push!(polygons, [ring])
+            i += 1
+        end
+        close(orbit_info)
+        return polygons
+    end
+    return isempty(polygons) ? _extent_footprint(granule) : _multipolygon(polygons)
+end
+
 """
     track_angle(::ICESat2_Granule, latitude = 0.0)
 
@@ -191,8 +220,11 @@ export Quality
     Quality()
 
 Filter ICESat-2 rows using the quality field exposed by the point methods.
-ATL03 keeps nominal photons (`quality_ph == 0`); ATL06 and ATL08 keep rows
-whose product quality summary is true.
+ATL06 and ATL08 keep rows whose product quality summary is true.
+
+ATL03 keeps the photons whose `quality_ph` is `nominal`. Version 7 also flags
+photons in nearly (`tx_part_sat`) or fully (`tx_full_sat`) saturated pulses,
+which version 6 doesn't, so on version 7 these photons are dropped too.
 """
 struct Quality <: Filter end
 

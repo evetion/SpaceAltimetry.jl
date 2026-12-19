@@ -168,6 +168,14 @@ function search(gg::Vector{<:Granule}, product::Symbol; kwargs...)
     search(gg, kwargs...)
 end
 
+"""
+    parse_polygon(polygons, T = Float64)
+
+Parse the `polygons` of a CMR JSON granule entry into nested vectors of
+polygons, rings and points. CMR writes each ring as one string of `lat lon`
+pairs, and the points keep that `[lat, lon]` order. [`footprint`](@ref) returns
+them as a GeoInterface multipolygon of `[lon, lat]` points.
+"""
 function parse_polygon(polygons, T = Float64)
     o = Vector{Vector{Vector{Vector{T}}}}()
     for polygon in polygons
@@ -176,7 +184,7 @@ function parse_polygon(polygons, T = Float64)
             ro = Vector{Vector{T}}()
             c = map(Base.Fix1(parse, T), split(ring, " "))
             for i = 1:2:length(c)
-                push!(ro, [c[i], c[i+1]])  # correct?
+                push!(ro, [c[i], c[i+1]])  # `[lat, lon]`, as CMR gives them
             end
             push!(po, ro)
         end

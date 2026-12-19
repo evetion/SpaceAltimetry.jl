@@ -8,6 +8,8 @@ granules.
 
 Each granule maps to one HDF5 file and carries metadata: a unique ID, a URL
 (local path or remote), product info, and an optional spatial footprint (polygon).
+Use `footprint(g)` to get the footprint as a GeoInterface multipolygon; see
+[Spatial footprints](search.md#spatial-footprints).
 
 ## Granule Types
 
@@ -21,9 +23,9 @@ SpaceAltimetry defines a granule type per mission:
 
 ```julia
 # From a local file:
-g = granule("ATL08_20201121151145_08920913_006_01.h5")
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 
-# From a folder (recursive):
+# From a folder:
 gs = granules("/data/icesat2/")
 
 # From NASA Earthdata search:

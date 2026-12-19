@@ -8,7 +8,7 @@ You can customize which columns you get.
 ```julia
 using SpaceAltimetry
 
-g = granule("ATL08_20201121151145_08920913_006_01.h5")
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 vars = SpaceAltimetry.default_variables(g)
 ```
 
@@ -20,7 +20,7 @@ Append to the defaults:
 
 ```julia
 vars = SpaceAltimetry.default_variables(g)
-push!(vars, Variable(:slope, "land_segments/terrain/h_te_slope", Float32))
+push!(vars, Variable(:slope, "land_segments/terrain/terrain_slope", Float32))
 push!(vars, Variable(:canopy_h, "land_segments/canopy/h_mean_canopy", Float32))
 
 t = table(g; variables=vars)
@@ -34,9 +34,13 @@ ATL08 and GEDI have pre-defined canopy variable sets:
 # ATL08 canopy (reads h_mean_canopy_abs instead of h_te_mean)
 t = table(g; variables=SpaceAltimetry.atl08_canopy_variables())
 
-# GEDI canopy (reads elev_highestreturn instead of elev_lowestmode)
-t = table(g; variables=SpaceAltimetry.gedi_l2a_canopy_variables())
+# GEDI canopy (reads elev_highestreturn instead of elev_lowestmode),
+# for a version 3 GEDI granule g
+t = table(g; variables=SpaceAltimetry.gedi_l2a_canopy_variables(version = 3))
 ```
+
+For GEDI, pass the product version, here `version = 3`, so the quality flag matches the
+granule. `gedi_l2a_canopy_variables(g)` takes the version from the granule `g`.
 
 ## Custom variable from scratch
 
@@ -58,7 +62,7 @@ Direct `H5Table` construction uses the same `Variable` form for transformed
 columns:
 
 ```julia
-H5Table(file; vars=[
+SpaceAltimetry.H5Tables.H5Table(file; vars=[
     Variable(:is_land, "land_segments/surf_type", Int8, ToBool()),
 ])
 ```

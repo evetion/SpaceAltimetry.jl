@@ -1,6 +1,9 @@
 """
     points(g::ICESat2_Granule{:ATL08}; tracks=icesat2_tracks, step=1, canopy=false, ground=true, bbox::Union{Nothing,Extent} = nothing)
 
+!!! warning "Deprecated"
+    `points` is deprecated, use [`table`](@ref) instead. See the migration guide.
+
 Retrieve the points for a given ICESat-2 ATL08 (Land and Vegetation Height) granule as a list of namedtuples, one for each beam.
 With the `tracks` keyword, you can specify which tracks to include. The default is to include all tracks.
 With the `step` keyword, you can choose to limit the number of points, the default is 1 (all points).
@@ -44,6 +47,7 @@ function points(
     bbox::Union{Nothing,Extent} = nothing,
     highres::Bool = false,
 )
+    _points_depwarn()
     nts = HDF5.h5open(granule.url, "r") do file
         t_offset = open_dataset(file, "ancillary_data/atlas_sdp_gps_epoch")[1]::Float64 + gps_offset
         f = highres ? _extrapoints : points
@@ -144,8 +148,9 @@ function points(
     clouds = open_dataset(group, "land_segments/layer_flag")[start:step:stop]::Vector{Int8}
     scattered = open_dataset(group, "land_segments/msw_flag")[start:step:stop]::Vector{Int8}
     saturated = open_dataset(group, "land_segments/sat_flag")[start:step:stop]::Vector{Int8}
-    q = open_dataset(group, "land_segments/terrain_flg")[start:step:stop]::Vector{Int32}
-    phr = open_dataset(group, "land_segments/ph_removal_flag")[start:step:stop]::Vector{Int8}
+    # Version 7 stores these flags as UInt8 (version 6: Int32 and Int8)
+    q = Vector{Int32}(open_dataset(group, "land_segments/terrain_flg")[start:step:stop])
+    phr = Vector{Int8}(open_dataset(group, "land_segments/ph_removal_flag")[start:step:stop])
     dem = open_dataset(group, "land_segments/dem_h")[start:step:stop]::Vector{Float32}
     times = unix2datetime.(t .+ t_offset)
     atlas_beam_type = read_attribute(group, "atlas_beam_type")::String
@@ -187,8 +192,9 @@ function default_variables(::ICESat2_Granule{:ATL08})
         Variable(:height_error, "land_segments/terrain/h_te_uncertainty", Float32),
         Variable(:datetime, "land_segments/delta_time", Float64,
             ToDateTime("/ancillary_data/atlas_sdp_gps_epoch", gps_offset)),
-        Variable(:quality, "land_segments/terrain_flg", Int32, InvertBool()),
-        Variable(:phr, "land_segments/ph_removal_flag", Int8, ToBool()),
+        # Version 7 stores both flags as UInt8 (version 6: Int32 and Int8)
+        Variable(:quality, "land_segments/terrain_flg", UInt8, InvertBool()),
+        Variable(:phr, "land_segments/ph_removal_flag", UInt8, ToBool()),
         Variable(:sensitivity, "land_segments/snr", Float32),
         Variable(:scattered, "land_segments/msw_flag", Int8),
         Variable(:saturated, "land_segments/sat_flag", Int8),
@@ -208,8 +214,9 @@ function atl08_canopy_variables()
         Variable(:height_error, "land_segments/canopy/h_canopy_uncertainty", Float32),
         Variable(:datetime, "land_segments/delta_time", Float64,
             ToDateTime("/ancillary_data/atlas_sdp_gps_epoch", gps_offset)),
-        Variable(:quality, "land_segments/terrain_flg", Int32, InvertBool()),
-        Variable(:phr, "land_segments/ph_removal_flag", Int8, ToBool()),
+        # Version 7 stores both flags as UInt8 (version 6: Int32 and Int8)
+        Variable(:quality, "land_segments/terrain_flg", UInt8, InvertBool()),
+        Variable(:phr, "land_segments/ph_removal_flag", UInt8, ToBool()),
         Variable(:sensitivity, "land_segments/snr", Float32),
         Variable(:scattered, "land_segments/msw_flag", Int8),
         Variable(:saturated, "land_segments/sat_flag", Int8),
@@ -309,7 +316,8 @@ function _extrapoints(
     clouds = repeat(open_dataset(group, "land_segments/layer_flag")[1:step:end]::Vector{Int8}, inner = 5)
     scattered = repeat(open_dataset(group, "land_segments/msw_flag")[1:step:end]::Vector{Int8}, inner = 5)
     saturated = repeat(open_dataset(group, "land_segments/sat_flag")[1:step:end]::Vector{Int8}, inner = 5)
-    phr = repeat(open_dataset(group, "land_segments/ph_removal_flag")[1:step:end]::Vector{Int8}, inner = 5)
+    # Version 7 stores this flag as UInt8 (version 6: Int8)
+    phr = repeat(Vector{Int8}(open_dataset(group, "land_segments/ph_removal_flag")[1:step:end]), inner = 5)
     dem = repeat(open_dataset(group, "land_segments/dem_h")[1:step:end]::Vector{Float32}, inner = 5)
     times = unix2datetime.(t .+ t_offset)
     atlas_beam_type = read_attribute(group, "atlas_beam_type")::String

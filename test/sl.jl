@@ -133,7 +133,7 @@ end
     ogs = SL.granules("data")
     gs = SL.granules("data")
     @test ogs == gs
-    @test length(gs) == 8
+    @test length(gs) == 10  # 8 test granules, plus ATL03 and ATL08 version 6
     copies = copy.(gs)
 
     # Set different path, but same id
@@ -235,11 +235,11 @@ end
     fpoints = SL.points(g6, step = 1000)
     @test length(points) == 6
     @test length(fpoints) == 6
-    @test length(points[1].height) == 33725
-    @test length(fpoints[1].height) == 34
+    @test length(points[1].height) == 34570
+    @test length(fpoints[1].height) == 35
 
     df = reduce(vcat, DataFrame.(points))
-    @test minimum(df.datetime) == Dates.DateTime("2022-04-04T10:43:41.629")
+    @test minimum(df.datetime) == Dates.DateTime("2022-04-04T10:43:41.628")
     @test all(in.(df.detector_id, Ref(1:6)))
 
     df = reduce(vcat, DataFrame.(points))
@@ -259,8 +259,8 @@ end
     points = SL.points(g, step = 1)
     @test points isa SL.AbstractTable
     @test length(points) == 6
-    @test length(points[1].longitude) == 998
-    @test points[1].longitude[356] ≈ 175.72562f0
+    @test length(points[1].longitude) == 960
+    @test points[1].longitude[356] ≈ 175.73029f0
 
     df = reduce(vcat, DataFrame.(points))  # test that empty tracks can be catted
     dff = DataFrame(g)
@@ -273,12 +273,12 @@ end
     bbox = convert(Extent, (min_x = 175.0, min_y = -50.0, max_x = 175.5, max_y = -30.0))
     points = SL.points(g, step = 1, bbox = bbox)
     @test length(points) == 6
-    @test length(points[2].longitude) == 1
-    @test length(points[1].longitude) == 55
-    @test points[1].longitude[45] ≈ 175.22807f0
+    @test length(points[2].longitude) == 0
+    @test length(points[1].longitude) == 50
+    @test points[1].longitude[45] ≈ 175.22853f0
 
     ps = SL.points(g; highres = true)
-    @test length(ps[1].longitude) == (998 * 5)
+    @test length(ps[1].longitude) == (960 * 5)
 
     points = SL.points(g)
     epoints = SL.points(g, ; bbox = empty_extent)
@@ -563,7 +563,7 @@ end
     @test Tables.istable(g3)
     @test Tables.columnaccess(g3)
     t = Tables.columntable(g3)
-    @test length(t.longitude) == 4295820
+    @test length(t.longitude) == 4295809
 
     df = DataFrame(t)
     SL.materialize!(df)
@@ -582,24 +582,24 @@ end
     # table() returns raw (unfiltered) data from all tracks
     g = SL.granule(ATL03_fn)
     df = DataFrame(SL.table(g))
-    @test nrow(df) == 4295820
+    @test nrow(df) == 4295809
     @test ncol(df) >= 10
     @test all(length(col) == nrow(df) for col in eachcol(df))
     @test_throws ErrorException SL.table(g; tracks = ["not_a_track"])
 
     g = SL.granule(ATL06_fn)
     df = DataFrame(SL.table(g))
-    @test nrow(df) == 208632
+    @test nrow(df) == 213688
     @test all(length(col) == nrow(df) for col in eachcol(df))
 
     g = SL.granule(ATL08_fn)
     df = DataFrame(SL.table(g))
-    @test nrow(df) == 4981
+    @test nrow(df) == 4645
     @test all(length(col) == nrow(df) for col in eachcol(df))
 
     g = SL.granule(ATL12_fn)
     df = DataFrame(SL.table(g))
-    @test nrow(df) == 773
+    @test nrow(df) == 1235
     @test all(length(col) == nrow(df) for col in eachcol(df))
 
     g = SL.granule(GEDI02_fn)
@@ -785,6 +785,151 @@ end
     @test nt == (min_x = 1.0, min_y = 2.0, max_x = 3.0, max_y = 4.0)
 end
 
+@testset "footprint" begin
+    # CMR lists polygon points as `lat lon`, and `g.polygons` keeps that order;
+    # `footprint` returns `[lon, lat]` (#118).
+    mp = SL.parse_polygon([["27.0 8.9 27.1 9.1 53.6 4.6 27.0 8.9"]])
+    @test mp == [[[[27.0, 8.9], [27.1, 9.1], [53.6, 4.6], [27.0, 8.9]]]]
+
+    # A local ICESat-2 granule has no CMR polygons, but its file has a
+    # bounding polygon in `orbit_info` (#120).
+    g8 = SL.granule(ATL08_fn)
+    @test isempty(g8.polygons)
+    fp = footprint(g8)
+    @test GeoInterface.trait(fp) isa GeoInterface.MultiPolygonTrait
+    @test GeoInterface.crs(fp) == GeoFormatTypes.EPSG(4326)
+    ring = only(only(GeoInterface.coordinates(fp)))
+    lat = h5read(ATL08_fn, "orbit_info/bounding_polygon_lat1")
+    lon = h5read(ATL08_fn, "orbit_info/bounding_polygon_lon1")
+    @test ring == [[x, y] for (x, y) in zip(lon, lat)]
+    @test first(ring) == last(ring)
+    # [lon, lat] order: the data of this granule is at 175°E, 40°S
+    @test all(p -> 170 < p[1] < 180 && -45 < p[2] < -30, ring)
+    ext = GeoInterface.extent(fp)
+    @test ext.X == extrema(lon) && ext.Y == extrema(lat)
+    @test isempty(g8.polygons)  # reading the footprint doesn't change the granule
+
+    @test length(only(only(GeoInterface.coordinates(footprint(SL.granule(ATL03_fn)))))) == 15
+    @test length(only(only(GeoInterface.coordinates(footprint(SL.granule(ATL06_fn)))))) == 23
+
+    # ATL12 stores its polygons in `orbit_info/bounding_polygons/`
+    fp12 = GeoInterface.coordinates(footprint(SL.granule(ATL12_fn)))
+    @test length.(only.(fp12)) == [11, 23, 51]
+    @test all(r -> first(r) == last(r), only.(fp12))
+    lon1 = h5read(ATL12_fn, "orbit_info/bounding_polygons/lon1")
+    lat1 = h5read(ATL12_fn, "orbit_info/bounding_polygons/lat1")
+    @test fp12[1][1] == [[x, y] for (x, y) in zip(lon1, lat1)]
+
+    # GEDI and ICESat files have no footprint: the bounding box is returned as
+    # a closed, counterclockwise ring, with a warning
+    for fn in (GEDI02_fn, GLAH14_fn)
+        g = SL.granule(fn)
+        fp = @test_logs (:warn, r"has no footprint") footprint(g)
+        @test GeoInterface.trait(fp) isa GeoInterface.MultiPolygonTrait
+        ext = GeoInterface.extent(g)
+        (xmin, xmax), (ymin, ymax) = ext.X, ext.Y
+        @test GeoInterface.coordinates(fp) ==
+              [[[[xmin, ymin], [xmax, ymin], [xmax, ymax], [xmin, ymax], [xmin, ymin]]]]
+    end
+
+    # Polygons from search are returned as `[lon, lat]`, without opening the file
+    remote = SL.ICESat2_Granule{:ATL08}(g8.id, "https://example.com/$(g8.id)", g8.info, mp)
+    fp = footprint(remote)
+    @test GeoInterface.coordinates(fp) == [[[[8.9, 27.0], [9.1, 27.1], [4.6, 53.6], [8.9, 27.0]]]]
+    @test GeoInterface.crs(fp) == GeoFormatTypes.EPSG(4326)
+    @test remote.polygons == [[[[27.0, 8.9], [27.1, 9.1], [53.6, 4.6], [27.0, 8.9]]]]
+    # A granule without polygons and without a local file has no footprint
+    nopolys = SL.ICESat2_Granule{:ATL08}(g8.id, "https://example.com/$(g8.id)", g8.info, SL.MultiPolygonType())
+    @test isnothing(footprint(nopolys))
+    gedi = SL.granule(GEDI02_fn)
+    @test isnothing(footprint(typeof(gedi)(gedi.id, "https://example.com/$(gedi.id)", gedi.info, SL.MultiPolygonType())))
+end
+
+@testset "exports used in the README" begin
+    # `Extent` is re-exported, so the search quickstart needs no Extents package (#117)
+    @test :Extent in names(SpaceAltimetry)
+    @test SpaceAltimetry.Extent === Extents.Extent
+
+    # Variable specs and transforms are exported (#121)
+    for name in (
+        :Variable,
+        :Attribute,
+        :ToDateTime,
+        :ToDateTimeConst,
+        :ToBool,
+        :InvertBool,
+        :SliceRow,
+        :ExpandDims,
+    )
+        @test name in names(SpaceAltimetry)
+        @test isconst(SpaceAltimetry, name)
+    end
+
+    # README "Select tracks or variables" example
+    g = SL.granule(ATL08_fn)
+    vars = SpaceAltimetry.default_variables(g)
+    push!(vars, Variable(:slope, "land_segments/terrain/terrain_slope", Float32))
+    t = table(g; variables = vars)
+    @test :slope in Tables.columnnames(t)
+    @test length(Tables.getcolumn(t, :slope)) == Tables.rowcount(t)
+end
+
+@testset "table attributes" begin
+    # Attribute transforms are applied, and each track reads its own attributes
+    for (fn, ids, strong) in (
+        (ATL08_fn, Int8[1, 2, 3, 4, 5, 6], [true, false, true, false, true, false]),
+        (ATL03_fn, Int8[1, 2, 3, 4, 5, 6], [true, false, true, false, true, false]),
+        (GEDI02_fn, nothing, [false, false, false, false, true, true, true, true]),
+    )
+        t = SL.table(SL.granule(fn))
+        isnothing(ids) || @test [Tables.getcolumn(p, :detector_id)[1] for p in t.tables] == ids
+        @test [Tables.getcolumn(p, :strong_beam)[1] for p in t.tables] == strong
+        @test Tables.getcolumn(t, :strong_beam) isa AbstractVector{Bool}
+        isnothing(ids) || @test Tables.getcolumn(t, :detector_id) isa AbstractVector{Int8}
+        close(t)
+    end
+end
+
+@testset "ICESat-2 version 6 and 7" begin
+    g3v6, g3v7 = SL.granule(ATL03v6_fn), SL.granule(ATL03_fn)
+    g8v6, g8v7 = SL.granule(ATL08v6_fn), SL.granule(ATL08_fn)
+
+    # Both versions give the same columns and column types
+    coltypes(t) = (ct = Tables.columntable(t); [k => eltype(ct[k]) for k in keys(ct)])
+    for (g6, g7) in ((g3v6, g3v7), (g8v6, g8v7))
+        @test coltypes(SL.table(g6; tracks = ["gt1l"])) == coltypes(SL.table(g7; tracks = ["gt1l"]))
+    end
+    @test length(Tables.getcolumn(SL.table(g8v6; variables = SL.atl08_canopy_variables()), :height)) == 4981
+
+    # The ATL08 flags are declared as UInt8 (version 7), but read in the type of
+    # the file (version 6: Int32 and Int8), and convert to Bool the same way
+    for (g, quality_type, phr_type) in ((g8v6, Int32, Int8), (g8v7, UInt8, UInt8))
+        t = SL.table(g; tracks = ["gt1l"])
+        terrain_flg, ph_removal_flag = h5open(g.url) do file
+            read(file, "gt1l/land_segments/terrain_flg"), read(file, "gt1l/land_segments/ph_removal_flag")
+        end
+        @test eltype(terrain_flg) == quality_type
+        @test eltype(ph_removal_flag) == phr_type
+        @test Tables.getcolumn(t, :quality) == iszero.(terrain_flg)
+        @test Tables.getcolumn(t, :phr) == .!iszero.(ph_removal_flag)
+        @test eltype(Tables.getcolumn(t, :quality)) == Bool
+        @test eltype(Tables.getcolumn(t, :phr)) == Bool
+        close(t)
+    end
+
+    # ATL03 Quality keeps only nominal photons. Version 7 also labels photons in
+    # saturated pulses, so it drops more photons than version 6.
+    kept(g) = length(Tables.columntable(SL.table(g) |> ICESat2.Quality()).height)
+    @test kept(g3v6) == 4251197  # of 4295820
+    @test kept(g3v7) == 4149216  # of 4295809
+end
+
+@testset "points is deprecated" begin
+    g = SL.granule(ATL12_fn)
+    @test_deprecated r"use `table\(g\)`" SL.points(g)
+    @test_deprecated r"use `table\(g\)`" DataFrame(g)
+end
+
 @testset "GEDI info helpers" begin
     gg = SL.granule(GEDI02_fn)
     @test SL.mission(gg) == :GEDI
@@ -811,6 +956,22 @@ end
     @test SL.gedi_algorithms(g3) == (1, 2, 5, 10)
     @test SL.gedi_quality_path(gg) == "quality_flag"
     @test SL.gedi_quality_path(g3) == "l2a_quality_flag_rel3"
+    @test SL.gedi_quality_path(2) == "quality_flag"
+    @test SL.gedi_quality_path(3) == "l2a_quality_flag_rel3"
+
+    # The canopy variables take the product version, or a granule for its version
+    quality_path(vars) = only(v.path for v in vars if v.name == :quality)
+    @test quality_path(SL.gedi_l2a_canopy_variables(version = 2)) == "quality_flag"
+    @test quality_path(SL.gedi_l2a_canopy_variables(version = 3)) == "l2a_quality_flag_rel3"
+    @test quality_path(SL.gedi_l2a_canopy_variables(gg)) == "quality_flag"
+    @test quality_path(SL.gedi_l2a_canopy_variables(g3)) == "l2a_quality_flag_rel3"
+    # Without an argument they are deprecated, and read version 2 as before, so
+    # code written for version 2 still runs on version 2 granules.
+    vars = @test_deprecated r"pass the product version" SL.gedi_l2a_canopy_variables()
+    @test quality_path(vars) == "quality_flag"
+    t = Tables.columntable(SL.table(gg; variables = vars))
+    @test eltype(t.quality) == Bool
+    @test length(t.quality) == length(t.height) > 0
 
     # CMR producer ids: no extension up to version 2, `.h5` from version 3
     @test SL._fix_gedi_id("a.h5", 2) == "a"

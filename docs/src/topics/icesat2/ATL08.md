@@ -1,6 +1,6 @@
 # ATL08 — Vegetation Height
 
-Version 6 — [User Guide](https://nsidc.org/sites/default/files/documents/user-guide/atl08-v006-userguide.pdf) · [ATBD](https://nsidc.org/sites/default/files/documents/technical-reference/icesat2_atl08_atbd_v006_0.pdf)
+Version 7 — [User Guide](https://nsidc.org/sites/default/files/documents/user-guide/atl08-v007-userguide.pdf) · [ATBD](https://nsidc.org/sites/default/files/documents/technical-reference/icesat2_atl08_atbd_v007.pdf)
 
 ```@setup atl08
 using SpaceAltimetry
@@ -39,7 +39,7 @@ ATL08 provides terrain and canopy heights from photon-counting lidar at 100 m se
 ```julia
 using SpaceAltimetry, DataFrames
 
-g = granule("ATL08_20201121151145_08920913_006_01.h5")
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 t = table(g)        # terrain (ground) heights by default
 df = DataFrame(t)
 ```
@@ -56,7 +56,7 @@ vars_table(SpaceAltimetry.default_variables(g); attrs=SpaceAltimetry.default_att
 Use `atl08_canopy_variables()` to read canopy height instead of terrain:
 
 ```julia
-t = table(g; variables=atl08_canopy_variables())
+t = table(g; variables=SpaceAltimetry.atl08_canopy_variables())
 ```
 
 This reads `land_segments/canopy/h_mean_canopy_abs` as the `:height` column.

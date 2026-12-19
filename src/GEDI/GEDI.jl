@@ -85,14 +85,17 @@ Version 3 removed the unused groups 3, 4 and 6 and added group 10
 gedi_algorithms(g::GEDI_Granule) = gedi_version(g) >= 3 ? (1, 2, 5, 10) : (1, 2, 3, 4, 5, 6)
 
 """
+    gedi_quality_path(version::Integer)
     gedi_quality_path(g::GEDI_Granule)
 
-Path of the shot-level L2A quality flag. Version 3 replaced `quality_flag` with
+Path of the shot-level L2A quality flag for product `version`, or for the
+version of granule `g`. Version 3 replaced `quality_flag` with
 `l2a_quality_flag_rel3`, which adds sensitivity thresholds (0.95 over land, 0.98
 in tropical forest) and a check of the highest return against the TanDEM-X DEM;
 the version 2 flag is kept as `l2a_quality_flag_rel2` (GEDI Level 2 User Guide V3.0).
 """
-gedi_quality_path(g::GEDI_Granule) = gedi_version(g) >= 3 ? "l2a_quality_flag_rel3" : "quality_flag"
+gedi_quality_path(version::Integer) = version >= 3 ? "l2a_quality_flag_rel3" : "quality_flag"
+gedi_quality_path(g::GEDI_Granule) = gedi_quality_path(gedi_version(g))
 
 """
     track_angle(::GEDI_Granule, latitude = 0.0)

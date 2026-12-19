@@ -1,6 +1,9 @@
 """
     points(g::ICESat2_Granule{:ATL03}, tracks=icesat2_tracks; step=1, bbox::Union{Nothing,Extent} = nothing)
 
+!!! warning "Deprecated"
+    `points` is deprecated, use [`table`](@ref) instead. See the migration guide.
+
 Retrieve the points for a given ICESat-2 ATL03 (Global Geolocated Photon Data) granule as a list of namedtuples, one for each beam.
 The names of the tuples are based on the following fields:
 
@@ -29,6 +32,7 @@ function points(
     step = 1,
     bbox::Union{Nothing,Extent} = nothing,
 )
+    _points_depwarn()
     nts = HDF5.h5open(granule.url, "r") do file
         t_offset = open_dataset(file, "ancillary_data/atlas_sdp_gps_epoch")[1]::Float64 + gps_offset
         ftracks = filter(track -> haskey(file, track) && haskey(open_group(file, track), "heights"), tracks)
@@ -206,26 +210,35 @@ function classify(
     end
 
     nts = HDF5.h5open(granule.url, "r") do file
-        t_offset = open_dataset(file, "ancillary_data/atlas_sdp_gps_epoch")[1]::Float64 + gps_offset
+        HDF5.h5open(atl08.url, "r") do atl08_file
+            t_offset = open_dataset(file, "ancillary_data/atlas_sdp_gps_epoch")[1]::Float64 + gps_offset
 
-        ftracks = filter(track -> haskey(file, track) && haskey(open_group(file, track), "heights"), tracks)
-
-        map(ftracks) do track
-            track_df = points(granule, file, track, t_offset)
-
-            mapping = atl03_mapping(atl08, track)
-
-            unique_segments = unique(mapping.segment)
-            index_map = create_mapping(track_df.segment, unique_segments)
-
-            class = CategoricalArray{String,1,Int8}(fill("unclassified", length(track_df.longitude)))
-            for i = 1:length(mapping.segment)
-                index = get(index_map, mapping.segment[i], nothing)
-                isnothing(index) && continue
-                offset = mapping.index[i] - 1
-                class[index+offset] = classification[mapping.classification[i]+1]
+            atl03_tracks = filter(track -> haskey(file, track) && haskey(open_group(file, track), "heights"), tracks)
+            ftracks = filter(
+                track -> haskey(atl08_file, track) && haskey(open_group(atl08_file, track), "signal_photons"),
+                atl03_tracks,
+            )
+            missing_tracks = filter(track -> !in(track, ftracks), atl03_tracks)
+            if !isempty(missing_tracks)
+                @warn "Omitting ATL03 tracks without ATL08 signal photon classifications: $(join(missing_tracks, ", "))."
             end
-            merge(track_df, (classification = class,))
+
+            map(ftracks) do track
+                track_df = points(granule, file, track, t_offset)
+                mapping = atl03_mapping(atl08_file, track)
+
+                unique_segments = unique(mapping.segment)
+                index_map = create_mapping(track_df.segment, unique_segments)
+
+                class = CategoricalArray{String,1,Int8}(fill("unclassified", length(track_df.longitude)))
+                for i = 1:length(mapping.segment)
+                    index = get(index_map, mapping.segment[i], nothing)
+                    isnothing(index) && continue
+                    offset = mapping.index[i] - 1
+                    class[index+offset] = classification[mapping.classification[i]+1]
+                end
+                merge(track_df, (classification = class,))
+            end
         end
     end
     PartitionedTable(nts, granule)

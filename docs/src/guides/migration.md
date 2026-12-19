@@ -3,6 +3,8 @@
 ## Overview
 
 The `table()` function replaces `points()` as the primary data reading interface.
+`points()` is deprecated, and so is using a granule as a table (`DataFrame(g)`),
+which calls `points()`; use `DataFrame(table(g))` instead.
 The key difference: **`table()` gives you raw data with `missing` for nodata —
 all filtering and transforms are your responsibility.**
 
@@ -11,7 +13,7 @@ all filtering and transforms are your responsibility.**
 | Old | New |
 |:----|:----|
 | `points(g)` | `table(g)` |
-| `points(g; canopy=true)` | `table(g; variables=atl08_canopy_variables())` |
+| `points(g; canopy=true)` | `table(g; variables=SpaceAltimetry.atl08_canopy_variables())` |
 | `points(g; ground=true, canopy=true)` | Two calls + vcat |
 | `points(g; tracks=["gt1l"])` | `table(g; tracks=["gt1l"])` |
 
@@ -52,7 +54,7 @@ p = points(g; canopy=true)
 p[1].classification  # "high_canopy"
 
 # New: no classification column
-t = table(g; variables=atl08_canopy_variables())
+t = table(g; variables=SpaceAltimetry.atl08_canopy_variables())
 ```
 
 ### Track information

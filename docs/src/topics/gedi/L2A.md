@@ -1,7 +1,7 @@
 # L2A — Ground Elevation & Canopy Height
 
-Version 2 — [User Guide](https://lpdaac.usgs.gov/documents/998/GEDI02_UserGuide_V21.pdf) · [ATBD](https://lpdaac.usgs.gov/documents/581/GEDI_WF_ATBD_v1.0.pdf)
 Version 3 — [User Guide](https://lpdaac.usgs.gov/documents/2442/GEDI02_User_Guide_V3.pdf) · [Data dictionary](https://lpdaac.usgs.gov/documents/2439/gedi_l2a_v3_product_data_dictionary.html)
+Version 2 — [User Guide](https://lpdaac.usgs.gov/documents/998/GEDI02_UserGuide_V21.pdf) · [ATBD](https://lpdaac.usgs.gov/documents/581/GEDI_WF_ATBD_v1.0.pdf)
 
 ```@setup gedi
 using SpaceAltimetry
@@ -63,14 +63,15 @@ SpaceAltimetry.default_tracks(g)
 
 ## Canopy Heights
 
-Use `gedi_l2a_canopy_variables(g)` to read highest return instead of lowest mode:
+Use `gedi_l2a_canopy_variables` to read highest return instead of lowest mode:
 
 ```julia
-t = table(g; variables=gedi_l2a_canopy_variables(g))
+t = table(g; variables=gedi_l2a_canopy_variables(version = 3))  # g is a version 3 granule
 ```
 
-Passing the granule picks the `quality` flag of its product version; without it
-the version 3 flag is used.
+The `quality` flag differs per product version, so pass the version of the
+granule, here `version = 3`. To take the version from the granule itself, pass the
+granule: `gedi_l2a_canopy_variables(g)`.
 
 This reads `elev_highestreturn` / `lon_highestreturn` / `lat_highestreturn`.
 

@@ -56,8 +56,8 @@ using SpaceAltimetry.H5Tables: H5Table, explore, get_dimensions, get_references,
     end
 
     @testset "multi-dimensional flattening" begin
-        # latitude_20m (5×998) with 1D latitude (998)
-        # Expected: all columns flattened to 998*5 = 4990 rows
+        # latitude_20m (5×960) with 1D latitude (960)
+        # Expected: all columns flattened to 960*5 = 4800 rows
         h5open(ATL08_fn, "r") do h5
             table = H5Table(h5,
                 vars = [
@@ -67,12 +67,12 @@ using SpaceAltimetry.H5Tables: H5Table, explore, get_dimensions, get_references,
                 include_dimensions = true,
             )
 
-            @test nrow(table) == 4990
+            @test nrow(table) == 4800
 
             lat20 = Tables.getcolumn(table, :latitude_20m)
             lat = Tables.getcolumn(table, :latitude)
-            @test length(lat20) == 4990
-            @test length(lat) == 4990
+            @test length(lat20) == 4800
+            @test length(lat) == 4800
 
             # latitude repeated inner=5
             @test lat[1] == lat[2] == lat[3] == lat[4] == lat[5]
@@ -82,13 +82,13 @@ using SpaceAltimetry.H5Tables: H5Table, explore, get_dimensions, get_references,
             # delta_time auto-included as a dimension
             @test :delta_time in Tables.columnnames(table)
             dt = Tables.getcolumn(table, :delta_time)
-            @test length(dt) == 4990
+            @test length(dt) == 4800
             @test dt[1] == dt[2] == dt[3] == dt[4] == dt[5]
         end
     end
 
     @testset "multi-dimensional flag variable" begin
-        # subset_te_flag (5×998) has flag_values -1/0/1 and _FillValue 127,
+        # subset_te_flag (5×960) has flag_values -1/0/1 and _FillValue 127,
         # so it becomes a categorical with `missing` for the fill values.
         h5open(ATL08_fn, "r") do h5
             path = "gt1l/land_segments/terrain/subset_te_flag"
@@ -117,10 +117,10 @@ using SpaceAltimetry.H5Tables: H5Table, explore, get_dimensions, get_references,
             @test :latitude in cols
             @test :longitude in cols
             @test :h_te_mean in cols
-            # 2D vars in references trigger flattening to 4990
-            @test nrow(table) == 4990
-            @test length(Tables.getcolumn(table, :latitude)) == 4990
-            @test length(Tables.getcolumn(table, :latitude_20m)) == 4990
+            # 2D vars in references trigger flattening to 4800
+            @test nrow(table) == 4800
+            @test length(Tables.getcolumn(table, :latitude)) == 4800
+            @test length(Tables.getcolumn(table, :latitude_20m)) == 4800
         end
     end
 
