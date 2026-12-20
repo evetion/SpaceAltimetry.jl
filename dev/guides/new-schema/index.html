@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../img/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -33,10 +33,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../css/earth.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1897,23 +1897,23 @@ package if you use it in production.
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c"># Default variables for ATL24</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">function</span><span class="w"> </span><span class="n">default_variables</span><span class="p">(</span><span class="o">::</span><span class="kt">ICESat2_Granule</span><span class="p">{</span><span class="ss">:ATL24</span><span class="p">})</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="p">[</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:longitude</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/longitude&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">),</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:latitude</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/latitude&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">),</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:depth</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/depth&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Float32</span><span class="p">),</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:confidence</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/confidence&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Int8</span><span class="p">),</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:datetime</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/delta_time&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">,</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">            </span><span class="n">ToDateTime</span><span class="p">(</span><span class="s">&quot;/ancillary_data/atlas_sdp_gps_epoch&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">gps_offset</span><span class="p">)),</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:surface_h</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/sea_surface_h&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Float32</span><span class="p">),</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:longitude</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/longitude"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">),</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:latitude</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/latitude"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">),</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:depth</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/depth"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float32</span><span class="p">),</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:confidence</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/confidence"</span><span class="p">,</span><span class="w"> </span><span class="kt">Int8</span><span class="p">),</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:datetime</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/delta_time"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">            </span><span class="n">ToDateTime</span><span class="p">(</span><span class="s">"/ancillary_data/atlas_sdp_gps_epoch"</span><span class="p">,</span><span class="w"> </span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">gps_offset</span><span class="p">)),</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:surface_h</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/sea_surface_h"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float32</span><span class="p">),</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="p">]</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="k">end</span>
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="c"># Default attributes (track-level metadata)</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="k">function</span><span class="w"> </span><span class="n">default_attributes</span><span class="p">(</span><span class="o">::</span><span class="kt">ICESat2_Granule</span><span class="p">{</span><span class="ss">:ATL24</span><span class="p">})</span>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="p">[</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">        </span><span class="n">Attribute</span><span class="p">(</span><span class="ss">:detector_id</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;atlas_spot_number&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">        </span><span class="n">Attribute</span><span class="p">(</span><span class="ss">:detector_id</span><span class="p">,</span><span class="w"> </span><span class="s">"atlas_spot_number"</span><span class="p">,</span>
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">            </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">parse</span><span class="p">(</span><span class="kt">Int8</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">)),</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">        </span><span class="n">Attribute</span><span class="p">(</span><span class="ss">:strong_beam</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;atlas_beam_type&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">            </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">&quot;strong&quot;</span><span class="p">),</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">        </span><span class="n">Attribute</span><span class="p">(</span><span class="ss">:strong_beam</span><span class="p">,</span><span class="w"> </span><span class="s">"atlas_beam_type"</span><span class="p">,</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">            </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"strong"</span><span class="p">),</span>
 <a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="p">]</span>
 <a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="k">end</span>
 </code></pre></div>
@@ -1921,7 +1921,7 @@ package if you use it in production.
 <p><a id='.-Include-in-the-module-1'></a></p>
 <h2 id="2-include-in-the-module">2. Include in the module<a class="headerlink" href="#2-include-in-the-module" title="Permanent link">&para;</a></h2>
 <p>Add to <code>src/ICESat-2/ICESat-2.jl</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">include</span><span class="p">(</span><span class="s">&quot;ATL24.jl&quot;</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">include</span><span class="p">(</span><span class="s">"ATL24.jl"</span><span class="p">)</span>
 </code></pre></div>
 <p>The granule type <code>ICESat2_Granule{:ATL24}</code> already exists — it's parameterized on the product symbol, which is parsed from the filename automatically.</p>
 <p><a id='.-Verify-it-works'></a></p>
@@ -1929,7 +1929,7 @@ package if you use it in production.
 <h2 id="3-verify-it-works">3. Verify it works<a class="headerlink" href="#3-verify-it-works" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">&quot;ATL24_20230101120000_01234567_006_01.h5&quot;</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">"ATL24_20230101120000_01234567_006_01.h5"</span><span class="p">)</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">typeof</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="w">  </span><span class="c"># ICESat2_Granule{:ATL24}</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
@@ -1940,13 +1940,13 @@ package if you use it in production.
 <h2 id="4-add-transforms-if-needed">4. Add transforms if needed<a class="headerlink" href="#4-add-transforms-if-needed" title="Permanent link">&para;</a></h2>
 <p>If your product has fields that need special handling:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c"># Boolean flag (nonzero → true)</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">Variable</span><span class="p">(</span><span class="ss">:ocean_flag</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/ocean&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Int8</span><span class="p">,</span><span class="w"> </span><span class="n">ToBool</span><span class="p">())</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">Variable</span><span class="p">(</span><span class="ss">:ocean_flag</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/ocean"</span><span class="p">,</span><span class="w"> </span><span class="kt">Int8</span><span class="p">,</span><span class="w"> </span><span class="n">ToBool</span><span class="p">())</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c"># Inverted boolean (0 → true = good quality)</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">Variable</span><span class="p">(</span><span class="ss">:quality</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/qf&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Int8</span><span class="p">,</span><span class="w"> </span><span class="n">InvertBool</span><span class="p">())</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">Variable</span><span class="p">(</span><span class="ss">:quality</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/qf"</span><span class="p">,</span><span class="w"> </span><span class="kt">Int8</span><span class="p">,</span><span class="w"> </span><span class="n">InvertBool</span><span class="p">())</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c"># Row from a 2D dataset (e.g., first algorithm)</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">Variable</span><span class="p">(</span><span class="ss">:depth_a1</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/depth_algo&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Float32</span><span class="p">,</span><span class="w"> </span><span class="n">SliceRow</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">Variable</span><span class="p">(</span><span class="ss">:depth_a1</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/depth_algo"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float32</span><span class="p">,</span><span class="w"> </span><span class="n">SliceRow</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
 </code></pre></div>
 <p><a id='.-Add-canopy/alternative-variable-sets-(optional)'></a></p>
 <p><a id='.-Add-canopy/alternative-variable-sets-(optional)-1'></a></p>
@@ -1954,11 +1954,11 @@ package if you use it in production.
 <p>If the product has multiple reading modes (like ATL08 ground vs canopy):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">function</span><span class="w"> </span><span class="n">atl24_shallow_variables</span><span class="p">()</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="p">[</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:longitude</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/longitude&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">),</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:latitude</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/latitude&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">),</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:depth</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/shallow/depth&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Float32</span><span class="p">),</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:datetime</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;profile_segments/delta_time&quot;</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">,</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">            </span><span class="n">ToDateTime</span><span class="p">(</span><span class="s">&quot;/ancillary_data/atlas_sdp_gps_epoch&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">gps_offset</span><span class="p">)),</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:longitude</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/longitude"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">),</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:latitude</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/latitude"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">),</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:depth</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/shallow/depth"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float32</span><span class="p">),</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">        </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:datetime</span><span class="p">,</span><span class="w"> </span><span class="s">"profile_segments/delta_time"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">,</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">            </span><span class="n">ToDateTime</span><span class="p">(</span><span class="s">"/ancillary_data/atlas_sdp_gps_epoch"</span><span class="p">,</span><span class="w"> </span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">gps_offset</span><span class="p">)),</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="p">]</span>
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="k">end</span>
 </code></pre></div>
@@ -1970,7 +1970,7 @@ package if you use it in production.
 <p>Add to <code>docs/mkdocs.yml</code> under the ICESat-2 section:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">ICESat-2</span><span class="p">:</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">...</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;ATL24&quot;</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="s">&quot;topics/icesat2/ATL24.md&quot;</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"ATL24"</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="s">"topics/icesat2/ATL24.md"</span>
 </code></pre></div>
 <p><a id='Summary'></a></p>
 <p><a id='Summary-1'></a></p>
@@ -2064,10 +2064,10 @@ package if you use it in production.
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "toc.integrate", "announce.dismiss", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "toc.integrate", "announce.dismiss", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS_HTML"></script>
       

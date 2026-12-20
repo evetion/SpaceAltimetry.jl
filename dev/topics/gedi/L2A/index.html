@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../img/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -33,10 +33,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../css/earth.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1889,7 +1889,7 @@ package if you use it in production.
 <p><a id='L2A-—-Ground-Elevation-and-Canopy-Height'></a></p>
 <p><a id='L2A-—-Ground-Elevation-and-Canopy-Height-1'></a></p>
 <h1 id="l2a-ground-elevation-canopy-height">L2A — Ground Elevation &amp; Canopy Height<a class="headerlink" href="#l2a-ground-elevation-canopy-height" title="Permanent link">&para;</a></h1>
-<p>Version 2 — <a href="https://lpdaac.usgs.gov/documents/998/GEDI02_UserGuide_V21.pdf">User Guide</a> · <a href="https://lpdaac.usgs.gov/documents/581/GEDI_WF_ATBD_v1.0.pdf">ATBD</a> Version 3 — <a href="https://lpdaac.usgs.gov/documents/2442/GEDI02_User_Guide_V3.pdf">User Guide</a> · <a href="https://lpdaac.usgs.gov/documents/2439/gedi_l2a_v3_product_data_dictionary.html">Data dictionary</a></p>
+<p>Version 3 — <a href="https://lpdaac.usgs.gov/documents/2442/GEDI02_User_Guide_V3.pdf">User Guide</a> · <a href="https://lpdaac.usgs.gov/documents/2439/gedi_l2a_v3_product_data_dictionary.html">Data dictionary</a> Version 2 — <a href="https://lpdaac.usgs.gov/documents/998/GEDI02_UserGuide_V21.pdf">User Guide</a> · <a href="https://lpdaac.usgs.gov/documents/581/GEDI_WF_ATBD_v1.0.pdf">ATBD</a></p>
 <p><a id='Overview'></a></p>
 <p><a id='Overview-1'></a></p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
@@ -1899,7 +1899,7 @@ package if you use it in production.
 <h2 id="quick-start">Quick Start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span><span class="p">,</span><span class="w"> </span><span class="n">DataFrames</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">&quot;GEDI02_A_2020257225350_O09946_02_T08506_02_004_02_V003.h5&quot;</span><span class="p">)</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">"GEDI02_A_2020257225350_O09946_02_T08506_02_004_02_V003.h5"</span><span class="p">)</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
 </code></pre></div>
@@ -1987,15 +1987,15 @@ package if you use it in production.
 <h2 id="default-tracks">Default Tracks<a class="headerlink" href="#default-tracks" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">default_tracks</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>(&quot;BEAM0000&quot;, &quot;BEAM0001&quot;, &quot;BEAM0010&quot;, &quot;BEAM0011&quot;, &quot;BEAM0101&quot;, &quot;BEAM0110&quot;, &quot;BEAM1000&quot;, &quot;BEAM1011&quot;)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>("BEAM0000", "BEAM0001", "BEAM0010", "BEAM0011", "BEAM0101", "BEAM0110", "BEAM1000", "BEAM1011")
 </code></pre></div>
 <p><a id='Canopy-Heights'></a></p>
 <p><a id='Canopy-Heights-1'></a></p>
 <h2 id="canopy-heights">Canopy Heights<a class="headerlink" href="#canopy-heights" title="Permanent link">&para;</a></h2>
-<p>Use <code>gedi_l2a_canopy_variables(g)</code> to read highest return instead of lowest mode:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">;</span><span class="w"> </span><span class="n">variables</span><span class="o">=</span><span class="n">gedi_l2a_canopy_variables</span><span class="p">(</span><span class="n">g</span><span class="p">))</span>
+<p>Use <code>gedi_l2a_canopy_variables</code> to read highest return instead of lowest mode:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">;</span><span class="w"> </span><span class="n">variables</span><span class="o">=</span><span class="n">gedi_l2a_canopy_variables</span><span class="p">(</span><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">))</span><span class="w">  </span><span class="c"># g is a version 3 granule</span>
 </code></pre></div>
-<p>Passing the granule picks the <code>quality</code> flag of its product version; without it the version 3 flag is used.</p>
+<p>The <code>quality</code> flag differs per product version, so pass the version of the granule, here <code>version = 3</code>. To take the version from the granule itself, pass the granule: <code>gedi_l2a_canopy_variables(g)</code>.</p>
 <p>This reads <code>elev_highestreturn</code> / <code>lon_highestreturn</code> / <code>lat_highestreturn</code>.</p>
 <p><a id='Quality-Filtering'></a></p>
 <p><a id='Quality-Filtering-1'></a></p>
@@ -2125,10 +2125,10 @@ package if you use it in production.
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "toc.integrate", "announce.dismiss", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "toc.integrate", "announce.dismiss", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS_HTML"></script>
       

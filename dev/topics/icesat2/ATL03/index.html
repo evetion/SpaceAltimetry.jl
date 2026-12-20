@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../img/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -33,10 +33,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../css/earth.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1361,6 +1361,17 @@ package if you use it in production.
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#photon-quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Photon Quality
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1856,14 +1867,14 @@ package if you use it in production.
 <p><a id='ATL03-—-Geolocated-Photons'></a></p>
 <p><a id='ATL03-—-Geolocated-Photons-1'></a></p>
 <h1 id="atl03-geolocated-photons">ATL03 — Geolocated Photons<a class="headerlink" href="#atl03-geolocated-photons" title="Permanent link">&para;</a></h1>
-<p>Version 6 — <a href="https://nsidc.org/sites/default/files/documents/user-guide/atl03-v006-userguide.pdf">User Guide</a> ·  <a href="https://icesat-2.gsfc.nasa.gov/sites/default/files/page_files/ICESat2_ATL03_ATBD_r006.pdf">ATBD</a></p>
+<p>Version 7 — <a href="https://nsidc.org/sites/default/files/documents/user-guide/atl03-v007-userguide.pdf">User Guide</a> · <a href="https://nsidc.org/sites/default/files/documents/technical-reference/icesat2_atl03_atbd_v007.pdf">ATBD</a></p>
 <p>ATL03 provides geolocated photon data — every individual photon detected by the ATLAS instrument. This is the highest-resolution ICESat-2 product.</p>
 <p><a id='Quick-Start'></a></p>
 <p><a id='Quick-Start-1'></a></p>
 <h2 id="quick-start">Quick Start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span><span class="p">,</span><span class="w"> </span><span class="n">DataFrames</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">&quot;ATL03_20201121151145_08920913_006_01.h5&quot;</span><span class="p">)</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">"ATL03_20201121151145_08920913_007_01.h5"</span><span class="p">)</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
 </code></pre></div>
@@ -1946,7 +1957,7 @@ package if you use it in production.
 <h2 id="default-tracks">Default Tracks<a class="headerlink" href="#default-tracks" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">default_tracks</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>(&quot;gt1l&quot;, &quot;gt1r&quot;, &quot;gt2l&quot;, &quot;gt2r&quot;, &quot;gt3l&quot;, &quot;gt3r&quot;)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>("gt1l", "gt1r", "gt2l", "gt2r", "gt3l", "gt3r")
 </code></pre></div>
 <p><a id='Filtering-by-Confidence'></a></p>
 <p><a id='Filtering-by-Confidence-1'></a></p>
@@ -1954,6 +1965,13 @@ package if you use it in production.
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c"># Keep only high-confidence photons</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">filter!</span><span class="p">(</span><span class="ss">:confidence</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="o">&gt;=</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="n">df</span><span class="p">)</span>
+</code></pre></div>
+<p><a id='Photon-Quality'></a></p>
+<p><a id='Photon-Quality-1'></a></p>
+<h2 id="photon-quality">Photon Quality<a class="headerlink" href="#photon-quality" title="Permanent link">&para;</a></h2>
+<p>The <code>:quality</code> column holds the <code>quality_ph</code> label of each photon, and <a href="../../../reference/api/#SpaceAltimetry.ICESat2.Quality"><code>ICESat2.Quality</code></a> keeps the <code>nominal</code> photons. Version 7 added labels for photons in nearly (<code>tx_part_sat</code>) or fully (<code>tx_full_sat</code>) saturated pulses. Version 6 has no saturation flag, so there these photons are <code>nominal</code>. So on version 7, <code>ICESat2.Quality</code> also drops the photons in saturated pulses. To keep them:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="p">(</span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">))</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">filter!</span><span class="p">(</span><span class="ss">:quality</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">in</span><span class="p">((</span><span class="s">"nominal"</span><span class="p">,</span><span class="w"> </span><span class="s">"tx_part_sat"</span><span class="p">,</span><span class="w"> </span><span class="s">"tx_full_sat"</span><span class="p">)),</span><span class="w"> </span><span class="n">df</span><span class="p">)</span>
 </code></pre></div>
 
 
@@ -2037,10 +2055,10 @@ package if you use it in production.
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "toc.integrate", "announce.dismiss", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "toc.integrate", "announce.dismiss", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS_HTML"></script>
       
