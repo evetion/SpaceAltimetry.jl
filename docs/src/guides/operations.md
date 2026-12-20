@@ -7,7 +7,6 @@ only at the end:
 
 ```julia
 using DataFrames
-using Extents
 using SpaceAltimetry
 
 g = granule("GLAH14_634_1102_001_0071_0_01_0001.H5")

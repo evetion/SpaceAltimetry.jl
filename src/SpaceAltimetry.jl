@@ -19,14 +19,8 @@ include("granule.jl")
 include("utils.jl")
 include("geom.jl")
 include("H5Table/H5Table.jl")
-Variable = H5Tables.Variable
-Attribute = H5Tables.Attribute
-ToDateTime = H5Tables.ToDateTime
-ToDateTimeConst = H5Tables.ToDateTimeConst
-ToBool = H5Tables.ToBool
-InvertBool = H5Tables.InvertBool
-SliceRow = H5Tables.SliceRow
-ExpandDims = H5Tables.ExpandDims
+using .H5Tables:
+    Variable, Attribute, ToDateTime, ToDateTimeConst, ToBool, InvertBool, SliceRow, ExpandDims
 include("table.jl")
 include("operations.jl")
 include("geoid.jl")
@@ -55,7 +49,9 @@ export Operation, Filter, Transform
 export ToEGM2008, InExtent
 export ICESat, ICESat2, GEDI
 export ICESat_Granule, ICESat2_Granule, GEDI_Granule, convert
-export granule, granules
+export granule, granules, footprint
+export Variable, Attribute, ToDateTime, ToDateTimeConst, ToBool, InvertBool, SliceRow, ExpandDims
+export Extent
 export SpaceLiDAR
 
 # include("precompile.jl")

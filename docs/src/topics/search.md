@@ -7,9 +7,9 @@ Common Metadata Repository (CMR).
 
 ```julia
 # Single file:
-g = granule("ATL08_20201121151145_08920913_006_01.h5")
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 
-# All granules in a folder (recursive):
+# All granules in a folder:
 gs = granules("/data/icesat2/")
 ```
 
@@ -19,7 +19,7 @@ automatically.
 ## Remote Search (NASA CMR)
 
 ```julia
-using SpaceAltimetry, Dates, Extents
+using SpaceAltimetry, Dates
 
 extent = Extent(X=(-10.0, 10.0), Y=(50.0, 60.0))
 
@@ -44,8 +44,8 @@ and spatial footprints.
 Each mission has different default products and providers:
 
 ```julia
-search(:ICESat2)          # defaults to ATL03, version 6
-search(:ICESat2, :ATL08)  # ATL08, version 6
+search(:ICESat2)          # defaults to ATL03, version 7
+search(:ICESat2, :ATL08)  # ATL08, version 7
 search(:GEDI)             # defaults to GEDI02_A, version 3
 search(:ICESat)           # defaults to GLAH14, version 34
 ```
@@ -62,5 +62,24 @@ g03 = search(g08, :ATL03)  # same orbit, different product
 
 ## Spatial footprints
 
-Each granule carries a polygon footprint from the CMR metadata, useful for
-visualization or precise spatial filtering before downloading large datasets.
+Each granule from `search` carries a footprint polygon from the CMR metadata.
+Get it with `footprint(g)`, as a `GeoInterface.MultiPolygon` of longitude and
+latitude (EPSG:4326):
+
+```julia
+import GeoInterface as GI
+g = gs[1]
+fp = footprint(g)
+GI.extent(fp)                    # bounding box of the footprint
+lon, lat = GI.coordinates(fp)[1][1][1]   # first polygon, outer ring, first point
+```
+
+Packages that accept GeoInterface geometries, such as GeometryOps, accept the
+footprint. `g.polygons` holds the same polygons as nested vectors
+of `[lon, lat]` points.
+
+For a local granule from `granule` or `granules`, `g.polygons` is empty, and
+`footprint(g)` reads the footprint from the file. ICESat-2 files store it in
+`orbit_info`. GEDI and ICESat files have no footprint, so `footprint(g)` returns
+their bounding box (`GeoInterface.extent(g)`) as a polygon, and warns once.
+A granule without polygons and without a local file returns `nothing`.

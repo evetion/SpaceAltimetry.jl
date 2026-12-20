@@ -1,6 +1,9 @@
 """
     points(g::ICESat_Granule{:GLAH14}, step=1, bbox::Union{Nothing,Extent} = nothing)
 
+!!! warning "Deprecated"
+    `points` is deprecated, use [`table`](@ref) instead. See the migration guide.
+
 Retrieve the points for a given ICESat GLAH14 (Land Surface) granule as a list of namedtuples
 The names of the tuples are based on the following fields:
 
@@ -28,6 +31,7 @@ function points(
     step = 1,
     bbox::Union{Nothing,Extent} = nothing,
 )
+    _points_depwarn()
     HDF5.h5open(granule.url, "r") do file
         if !isnothing(bbox)
             x = read_dataset(file, "Data_40HZ/Geolocation/d_lon")::Vector{Float64}

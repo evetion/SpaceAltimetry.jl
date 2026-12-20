@@ -1,7 +1,9 @@
 # ICESat-2
 ICESat-2 is in a polar orbit to investigate ice sheets[^markus] using its Advanced Topographic Laser Altimeter System (ATLAS).
 
-We currently support the ATL03, ATL06, ATL08 and ATL12 data products (at version 5).
+We currently support the ATL03, ATL06, ATL08 and ATL12 data products, at version 7 (the default for `search`). Files of earlier versions, such as version 6, can also be read, and `table`
+gives the same columns for both. Some flags have new labels in version 7, such
+as the ATL03 photon quality (see [ATL03](icesat2/ATL03.md#photon-quality)).
 
 See their [website](https://icesat-2.gsfc.nasa.gov).
 

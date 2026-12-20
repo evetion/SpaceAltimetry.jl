@@ -13,7 +13,7 @@ granules = search(:ICESat2, :ATL08)
 
 # Restrict to a spatial extent and version
 vietnam = Extent(X=(102.0, 107.0), Y=(8.0, 12.0))
-granules = search(:ICESat2, :ATL08; extent=vietnam, version=6)
+granules = search(:ICESat2, :ATL08; extent=vietnam, version=7)
 
 # GEDI works the same way
 granules = search(:GEDI, :GEDI02_A; extent=vietnam)
@@ -53,9 +53,9 @@ incremental updates.
 
 ```julia
 # Single file
-g = granule("data/ATL08_20201121151145_08920913_006_01.h5")
+g = granule("data/ATL08_20201121151145_08920913_007_01.h5")
 
-# All granules in a folder (recursive)
+# All granules in a folder
 gs = granules("data/")
 ```
 
@@ -98,8 +98,14 @@ GeoDataFrames.write("output.gpkg", df)
 ```julia
 using CairoMakie
 
-scatter(df.longitude, df.latitude; color=df.height, markersize=2)
+fig, axis, plot = Makie.plot(g; color=:auto, step=10)
 ```
+
+Passing a granule creates a 3D scatter plot with local east/north axes in
+meters. `color=:auto` selects a product-specific column; pass another column
+name such as `color=:height`, `color=:quality`, or `color=:sensitivity` to
+choose it explicitly. Use `tracks=("gt1l",)` to select beams and `zscale=5` to
+exaggerate elevation.
 
 ## Next steps
 

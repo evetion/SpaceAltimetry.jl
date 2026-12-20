@@ -1,7 +1,7 @@
 name = "SpaceAltimetry"
 uuid = "b376ed10-97a3-45e5-b95c-f77367ad6fc2"
 authors = ["Maarten Pronk", "Alex Gardner"]
-version = "0.5.1"
+version = "0.5.2"
 
 [deps]
 AWSS3 = "1c724243-ef5b-51ab-93f4-b0a88ac62a95"
@@ -76,4 +76,4 @@ MozillaCACerts_jll = "14a3606d-f60d-562e-9121-12d972cd8159"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Aqua", "ExplicitImports", "Test", "DataFrames", "Distances", "Documenter", "MozillaCACerts_jll"]
+test = ["Aqua", "ExplicitImports", "Test", "DataFrames", "Distances", "Documenter", "Makie", "MozillaCACerts_jll"]

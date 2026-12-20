@@ -5,7 +5,7 @@
 For a single granule, `download!` fetches from the URL and stores locally:
 
 ```julia
-using SpaceAltimetry, Extents
+using SpaceAltimetry
 
 vietnam = Extent(X=(102.0, 107.0), Y=(8.0, 12.0))
 
@@ -57,9 +57,9 @@ Once downloaded, load from disk:
 
 ```julia
 # Single file — auto-detects mission and product from filename
-g = granule("data/ATL08_20201121151145_08920913_006_01.h5")
+g = granule("data/ATL08_20201121151145_08920913_007_01.h5")
 
-# All .h5 files in a folder (recursive)
+# All .h5 files in a folder
 gs = granules("data/")
 ```
 
@@ -98,7 +98,7 @@ sync("data/", true)  # all=true
 A common workflow for keeping a local mirror up to date:
 
 ```julia
-using SpaceAltimetry, Extents
+using SpaceAltimetry
 
 folder = "/data/icesat2/atl08/"
 vietnam = Extent(X=(102.0, 107.0), Y=(8.0, 12.0))

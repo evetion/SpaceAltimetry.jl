@@ -1,5 +1,10 @@
+const t_offset = 1514764800  # Time delta since Jan 1 00:00 2018.
+
 """
     points(g::GEDI_Granule{:GEDI02_A}; tracks=gedi_tracks, step=1, canopy=false, ground=true, filtered=true)
+
+!!! warning "Deprecated"
+    `points` is deprecated, use [`table`](@ref) instead. See the migration guide.
 
 Retrieve the points for a given GEDI Level 2A (Geolocated Elevation and Height Metrics) granule as a list of namedtuples, one for each beam.
 The names of the tuples are based on the following fields:
@@ -30,8 +35,6 @@ Data is `filtered` by default based on[^l3], except for the sensitivity field, w
 [^l3]: Dubayah, R. O., S. B. Luthcke, T. J. Sabaka, J. B. Nicholas, S. Preaux, and M. A. Hofton. 2021. “GEDI L3 Gridded Land Surface Metrics, Version 2.” ORNL DAAC, November. https://doi.org/10.3334/ORNLDAAC/1952.
 """
 
-const t_offset = 1514764800  # Time delta since Jan 1 00:00 2018.
-
 function points(
     granule::GEDI_Granule{:GEDI02_A};
     tracks = gedi_tracks,
@@ -41,6 +44,7 @@ function points(
     canopy = false,
     filtered = true,
 )
+    _points_depwarn()
     nts = HDF5.h5open(granule.url, "r") do file
 
         # Determine number of loops over tracks and ground and/or canopy
@@ -298,14 +302,28 @@ function default_variables(g::GEDI_Granule{:GEDI02_A})
 end
 
 """
-    gedi_l2a_canopy_variables([g::GEDI_Granule])
+    gedi_l2a_canopy_variables(; version::Integer)
+    gedi_l2a_canopy_variables(g::GEDI_Granule)
 
-GEDI L2A canopy variables — reads highest return instead of lowest mode. Pass
-the granule to get the right `quality` flag for its product version; without it
-the version 3 flag (`l2a_quality_flag_rel3`) is used.
+GEDI L2A canopy variables — reads highest return instead of lowest mode. The
+`quality` column reads a different flag per product version (see
+[`gedi_quality_path`](@ref SpaceAltimetry.gedi_quality_path)), so pass the
+product version, as in `gedi_l2a_canopy_variables(version = 3)`, or the granule
+`g`, which gives its version.
 """
-function gedi_l2a_canopy_variables(g::Union{Nothing,GEDI_Granule} = nothing)
-    quality = isnothing(g) ? "l2a_quality_flag_rel3" : gedi_quality_path(g)
+gedi_l2a_canopy_variables(g::GEDI_Granule) = gedi_l2a_canopy_variables(; version = gedi_version(g))
+
+function gedi_l2a_canopy_variables(; version::Union{Nothing,Integer} = nothing)
+    if isnothing(version)
+        Base.depwarn(
+            "`gedi_l2a_canopy_variables()` without a version is deprecated, pass the product version " *
+            "or the granule, as in `gedi_l2a_canopy_variables(version = 3)` or " *
+            "`gedi_l2a_canopy_variables(g)`. Without them, it returns the variables of version 2.",
+            :gedi_l2a_canopy_variables,
+        )
+        version = 2
+    end
+    quality = gedi_quality_path(version)
     [
         Variable(:longitude, "lon_highestreturn", Float64),
         Variable(:latitude, "lat_highestreturn", Float64),

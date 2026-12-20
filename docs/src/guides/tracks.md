@@ -12,7 +12,7 @@ Strong and weak beams alternate based on spacecraft orientation.
 ```julia
 using SpaceAltimetry
 
-g = granule("ATL08_20201121151145_08920913_006_01.h5")
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 
 # Only left beams
 t = table(g; tracks=["gt1l", "gt2l", "gt3l"])

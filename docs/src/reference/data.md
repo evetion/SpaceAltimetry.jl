@@ -8,6 +8,19 @@ Modules = [SpaceAltimetry]
 Pages   = ["table.jl"]
 ```
 
+## Variables and transforms
+
+```@docs
+Variable
+Attribute
+ToDateTime
+ToDateTimeConst
+ToBool
+InvertBool
+SliceRow
+ExpandDims
+```
+
 ## ICESat
 ```@autodocs
 Private = false
