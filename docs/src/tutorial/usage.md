@@ -30,11 +30,15 @@ g.info  # parsed metadata (date, track, cycle, etc.)
 
 ## 2. Download
 
-Set up NASA Earthdata credentials (once):
+Downloads need a free NASA Earthdata Login account. Create one at
+[urs.earthdata.nasa.gov](https://urs.earthdata.nasa.gov), then save your
+username and password once:
 
 ```julia
-SpaceAltimetry.netrc!("username", "password")
+netrc!("username", "password")
 ```
+
+See [Credentials](../guides/downloads.md#credentials) for what [`netrc!`](@ref) does.
 
 Download a single granule or a batch (uses aria2c for parallel downloads):
 
@@ -68,7 +72,7 @@ t = table(g)
 df = DataFrame(t)
 ```
 
-`table(g)` returns a lazy Tables.jl-compatible object. Columns are the default
+[`table(g)`](@ref table) returns a lazy Tables.jl-compatible object. Columns are the default
 variables for that product — see each product page for details.
 
 Filter as you would any DataFrame:
@@ -112,4 +116,4 @@ exaggerate elevation.
 - [Downloading guide](../guides/downloads.md) — syncing, resuming, aria2c details
 - [Selecting variables](../guides/variables.md) — custom columns, canopy heights
 - [Track filtering](../guides/tracks.md) — choosing specific beams
-- [Migration guide](../guides/migration.md) — coming from `points()`
+- [Migration guide](../guides/migration.md) — coming from [`points()`](@ref points)

@@ -13,14 +13,18 @@ If you use SpaceAltimetry in your research, please consider [citing it](https://
 
 | [ICESat](topics/ICESat.md) | [ICESat-2](topics/ICESat-2.md) | [GEDI](topics/GEDI.md) |
 |:---------------------------|:-------------------------------|:-----------------------|
-| [GLAH06](topics/icesat/GLAH06.md) — Land Ice | [ATL03](topics/icesat2/ATL03.md) — Photons | [L2A](topics/gedi/L2A.md) — Ground & Canopy |
+| [GLAH06](topics/icesat/GLAH06.md) — Global Elevation | [ATL03](topics/icesat2/ATL03.md) — Photons | [L2A](topics/gedi/L2A.md) — Ground & Canopy |
 | [GLAH14](topics/icesat/GLAH14.md) — Land Surface | [ATL06](topics/icesat2/ATL06.md) — Land Ice | |
 | | [ATL08](topics/icesat2/ATL08.md) — Vegetation | |
 | | [ATL12](topics/icesat2/ATL12.md) — Ocean | |
 
 
 ## Documentation
-This documentation follows the [Diátaxis](https://diataxis.fr/) framework: [Tutorials](tutorial/usage.md), [Guides](guides/downloads.md), [Topics](topics/HDF5.md), and [Reference](reference/api.md).
+This documentation follows the [Diátaxis](https://diataxis.fr/) framework: [Tutorials](tutorial/usage.md), [Guides](guides/downloads.md), [Background](topics/HDF5.md), and [Reference](reference/api.md).
+The Tutorials show a first full workflow without too much detail. The Guides show how to do one task with more detail.
+The Background pages explain how the package works: how it reads HDF5 files,
+what a granule is, and how `search` finds granules. Finally, the ICESat, ICESat-2 and
+GEDI pages describe the missions and their products.
 
 ## Publications
 The code produced for the following paper was the beginning of this package:

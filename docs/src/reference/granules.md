@@ -1,5 +1,9 @@
 # Granules
 
+```@docs
+SpaceAltimetry.Granule
+```
+
 ```@autodocs
 Private = false
 Modules = [SpaceAltimetry]

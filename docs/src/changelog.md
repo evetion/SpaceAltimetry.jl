@@ -7,6 +7,8 @@
   - `gedi_l2a_canopy_variables(; version)` takes the product version, as in `gedi_l2a_canopy_variables(version = 3)`, or a granule (`gedi_l2a_canopy_variables(g)`) for its version, to pick the right quality flag.
 - `gedi_version`, `gedi_algorithms` and `gedi_quality_path` describe the layout of a GEDI granule. `gedi_quality_path` also takes a product version.
 - `footprint(g)` returns the footprint of a granule as a `GeoInterface.MultiPolygon` of `[lon, lat]` points (EPSG:4326), or `nothing` if the granule has none. For a granule from `search`, these are the polygons of CMR in `g.polygons`, which keeps the `[lat, lon]` order of CMR (#118). For a local ICESat-2 granule, where `g.polygons` is empty, it reads the bounding polygons in `orbit_info` of the file. GEDI and ICESat files have no footprint, so for these it returns the bounding box (`GeoInterface.extent(g)`) as a polygon, with a warning (#120).
+- `ToLongitude180()` shifts longitudes from 0°–360° to −180°–180°, as an operation (`table(g) |> ToLongitude180()`) or as the transform of a `Variable`. ICESat files store longitude from 0° to 360°, and `table(g)` gives it as stored, while `points(g)` shifted it. Shift it before `InExtent` with negative longitudes.
+- `table(g; attributes)` takes the attributes to read as columns, as `variables` does for the datasets. The default is `default_attributes(g)`. The group of an attribute is relative to the track group, like a variable path, and a group that starts with `/` is used as written.
 - `Extent` is re-exported, so `search(...; extent = Extent(...))` works without adding Extents.jl (#117).
 - `Variable`, `Attribute` and the transforms `ToDateTime`, `ToDateTimeConst`, `ToBool`, `InvertBool`, `SliceRow` and `ExpandDims` are exported, and have docstrings (#121).
 
@@ -24,6 +26,13 @@
 - `table(g)` ignored the transforms of `default_attributes`, and read the attributes of the first track for all tracks, so `strong_beam` and `detector_id` were the same for every beam. The `strong_beam` column is now a `Bool` and the ICESat-2 `detector_id` column an `Int8`, as documented and as `points` returns them, not the `String` of the HDF5 attribute.
 - `search(:GEDI, ...; id = ...)` found no version 3 granules, because CMR keeps the `.h5` extension in version 3 producer ids.
 - `points(g::GEDI_Granule; filtered = true)` ignored `rx_algrunflag`, and could keep shots whose selected algorithm it did not read.
+- `netrc!` replaces an existing entry for `urs.earthdata.nasa.gov`, so you can run it again to correct a username or password. Before, it added a second entry, and the old entry stayed in the file. `netrc!` now makes the file readable only by you (permissions `600`), keeps comments, and gives an `ArgumentError` for a username or password with whitespace. It uses `netrc!` of EarthData.jl, which is a new dependency.
+- `explore` says how to select a dataset when you press Enter without a selection.
+- `explore` treated Ctrl-C like Enter and returned a table. Ctrl-C now throws an `InterruptException`.
+- `H5Table` failed on an attribute without a group, such as `Attribute(name, attribute)` or `name => "/attribute"`. It now reads such an attribute from the root group.
+- `classify` for ATL03 failed when the ATL08 granule had no signal photon classification for a track. It now leaves out those tracks, with a warning. Spatial subsets from NASA Harmony, with `_subsetted` in the file name, work with `granule`, `info` and `classify`.
+- `explore("file.h5")` failed with a `MethodError` after `using SpaceAltimetry`, because SpaceAltimetry defined its own `explore` for granules instead of adding methods to the `explore` of `H5Tables`.
+- The docs explain how to create a NASA Earthdata account, what granules and tracks are, how to search by date, the canopy height variants, and the operations. The mission pages give the data period and the latitudes of each mission. The "Topics" section is now called "Background". The guides link to the docstrings in the reference, which now also covers `Operation`, `Filter`, `Transform`, `filter`/`map` on tables, `H5Table`, `PartitionedH5Table`, `default_variables`, `default_tracks` and `default_attributes`.
 
 ## v0.5.1
 

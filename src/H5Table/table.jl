@@ -30,7 +30,8 @@ Variable(name::Symbol, path::String, T::Type, f = identity) =
 
 A constant column named `name`, read from the HDF5 attribute `attribute` of the
 table's group (the track group for multi-track products), converted with `f`,
-and repeated for every row.
+and repeated for every row. To read it from another group, use the keyword form,
+as in `Attribute(name = :level, group = "/", attribute = "level")`.
 """
 Base.@kwdef struct Attribute
     name::Symbol
@@ -187,10 +188,30 @@ _as_variable(p::Pair{Symbol,<:AbstractString}) =
 
 _as_attribute(a::Attribute) = a
 function _as_attribute(p::Pair{Symbol,<:AbstractString})
-    group, attribute = rsplit(last(p), "/", limit = 2)
+    path = last(p)
+    group, attribute = occursin('/', path) ? rsplit(path, "/", limit = 2) : ("", path)
     return Attribute(name = first(p), group = String(group), attribute = String(attribute))
 end
 
+"""
+    H5Table(file; vars, attrs=[], include_dimensions=false, include_references=false)
+    H5Table(filename; kwargs...)
+
+A table of the datasets `vars` of an HDF5 `file`, for any HDF5 layout. Each
+item of `vars` is a [`Variable`](@ref), or a `name => path` pair for a dataset
+without a transform. Each item of `attrs` is an [`Attribute`](@ref), or a
+`name => "group/attribute"` pair. An attribute without a group, such as
+`Attribute(name, attribute)` or `name => "/attribute"`, is read from the root
+group. An attribute becomes a column with the same value in each row.
+
+The table implements the Tables.jl interface, and reads a column only when you
+use it. Values that the file marks as no data (`_FillValue`, `valid_range`)
+become `missing`. Datasets with more than one dimension are flattened to
+columns of the same length. With `include_dimensions` or `include_references`,
+the table also reads the dimension scales or the referenced datasets of `vars`.
+
+The table keeps the HDF5 file open. Call `close(t)` when you are done with it.
+"""
 function H5Table(
     source;
     vars::AbstractVector{<:VariableSpec},
@@ -277,10 +298,12 @@ function H5Table(
     attribute_structs = Attribute[]
     for spec in attrs
         a = _as_attribute(spec)
-        obj_id = HDF5.API.h5o_open(file, a.group, HDF5.API.H5P_DEFAULT)
+        # An attribute without a group belongs to the root group
+        group = isempty(a.group) ? "/" : a.group
+        obj_id = HDF5.API.h5o_open(file, group, HDF5.API.H5P_DEFAULT)
         attr_id = HDF5.API.h5a_open(obj_id, a.attribute, HDF5.API.H5P_DEFAULT)
         attr_obj = HDF5.Attribute(attr_id, file)
-        attribute = Attribute(a.name, a.group, a.attribute, a.f, eltype(attr_obj))
+        attribute = Attribute(a.name, group, a.attribute, a.f, eltype(attr_obj))
         close(attr_obj)
         HDF5.API.h5o_close(obj_id)
         push!(attribute_structs, attribute)
@@ -289,13 +312,11 @@ function H5Table(
 end
 H5Table(fn::AbstractString; kwargs...) = H5Table(HDF5.h5open(fn, "r"); kwargs...)
 
-"""
-    H5Table(template::H5Table, track::AbstractString, old_track::AbstractString)
-
-Create a new H5Table by remapping paths from `old_track` to `track`, reusing
-the Variable/Attribute structures (masks, transforms, nrow) from `template`.
-Avoids redundant HDF5 attribute reads for identically-structured tracks.
-"""
+# H5Table(template::H5Table, track::AbstractString, old_track::AbstractString)
+#
+# Create a new H5Table by remapping paths from `old_track` to `track`, reusing
+# the Variable/Attribute structures (masks, transforms, nrow) from `template`.
+# Avoids redundant HDF5 attribute reads for identically-structured tracks.
 function H5Table(template::H5Table, track::AbstractString, old_track::AbstractString)
     prefix_old = old_track * "/"
     prefix_new = track * "/"
@@ -408,6 +429,14 @@ _h5read_attr(file::HDF5.File, parent_path::String, attr_name::String) =
 
 # ─── PartitionedH5Table ───────────────────────────────────────────────────────
 
+"""
+    PartitionedH5Table
+
+A table made of one [`H5Table`](@ref) per track, as `table(g)` returns for an
+ICESat-2 or GEDI granule. It implements the Tables.jl interface as a
+partitioned table: `Tables.partitions(t)` gives the table of each track, and a
+`DataFrame(t)` holds the rows of all tracks.
+"""
 struct PartitionedH5Table
     tables::Vector{H5Table}
 end

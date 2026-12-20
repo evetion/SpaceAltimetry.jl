@@ -1,9 +1,12 @@
 # Selecting Variables
 
-By default, `table(g)` reads a curated set of variables for each product.
+By default, [`table(g)`](@ref table) reads a curated set of variables for each product.
 You can customize which columns you get.
 
 ## Viewing defaults
+
+[`default_variables`](@ref SpaceAltimetry.default_variables) gives the columns
+that `table(g)` reads:
 
 ```julia
 using SpaceAltimetry
@@ -12,7 +15,7 @@ g = granule("ATL08_20201121151145_08920913_007_01.h5")
 vars = SpaceAltimetry.default_variables(g)
 ```
 
-Each `Variable` has a name, HDF5 path, element type, and optional transform.
+Each [`Variable`](@ref) has a name, HDF5 path, element type, and optional transform.
 
 ## Adding extra columns
 
@@ -28,7 +31,18 @@ t = table(g; variables=vars)
 
 ## Canopy height variants
 
-ATL08 and GEDI have pre-defined canopy variable sets:
+ATL08 and GEDI have different variables for their ground and canopy measurements. By default, the
+`height` column of `table(g)` is the height of the ground. The canopy variants
+put the height of the vegetation in the `height` column instead. For ATL08, use
+[`atl08_canopy_variables`](@ref SpaceAltimetry.atl08_canopy_variables). For
+GEDI, use [`gedi_l2a_canopy_variables`](@ref SpaceAltimetry.gedi_l2a_canopy_variables).
+
+| Product | Default `height` (ground) | Canopy `height` (vegetation) |
+|:--------|:--------------------------|:-----------------------------|
+| ATL08 | `h_te_mean`, the mean height of the ground in each 100 m segment | `h_mean_canopy_abs`, the mean height of the vegetation in each segment |
+| GEDI L2A | `elev_lowestmode`, the lowest return of each shot, which is usually the ground | `elev_highestreturn`, the highest return of each shot, which is usually the top of the vegetation |
+
+Both heights are above the ellipsoid.
 
 ```julia
 # ATL08 canopy (reads h_mean_canopy_abs instead of h_te_mean)
@@ -40,7 +54,7 @@ t = table(g; variables=SpaceAltimetry.gedi_l2a_canopy_variables(version = 3))
 ```
 
 For GEDI, pass the product version, here `version = 3`, so the quality flag matches the
-granule. `gedi_l2a_canopy_variables(g)` takes the version from the granule `g`.
+granule. [`gedi_l2a_canopy_variables(g)`](@ref SpaceAltimetry.gedi_l2a_canopy_variables) takes the version from the granule `g`.
 
 ## Custom variable from scratch
 
@@ -58,7 +72,7 @@ Variable(:time, "land_segments/delta_time", Float64,
     ToDateTime("/ancillary_data/atlas_sdp_gps_epoch", SpaceAltimetry.gps_offset))
 ```
 
-Direct `H5Table` construction uses the same `Variable` form for transformed
+Direct [`H5Table`](@ref SpaceAltimetry.H5Tables.H5Table) construction uses the same `Variable` form for transformed
 columns:
 
 ```julia
@@ -71,15 +85,18 @@ Available transforms:
 
 | Transform | Effect |
 |:----------|:-------|
-| `ToBool()` | nonzero → `true` |
-| `InvertBool()` | zero → `true` |
-| `ToDateTime(epoch_path, offset)` | delta_time → DateTime |
-| `ToDateTimeConst(offset)` | delta_time → DateTime (fixed epoch) |
-| `SliceRow(n)` | take row `n` from 2D dataset |
+| [`ToBool()`](@ref ToBool) | nonzero → `true` |
+| [`InvertBool()`](@ref InvertBool) | zero → `true` |
+| [`ToDateTime(epoch_path, offset)`](@ref ToDateTime) | delta_time → DateTime |
+| [`ToDateTimeConst(offset)`](@ref ToDateTimeConst) | delta_time → DateTime (fixed epoch) |
+| [`SliceRow(n)`](@ref SliceRow) | take row `n` from 2D dataset |
+| [`ToLongitude180()`](@ref ToLongitude180) | longitude 0°–360° → −180°–180° |
 
 ## Attributes
 
-Attributes are scalar metadata attached to each track (partition):
+Attributes ([`Attribute`](@ref)) are scalar metadata attached to each track
+(partition). [`default_attributes`](@ref SpaceAltimetry.default_attributes) gives
+them:
 
 ```julia
 attrs = SpaceAltimetry.default_attributes(g)
@@ -88,14 +105,26 @@ attrs = SpaceAltimetry.default_attributes(g)
 They become constant columns in the resulting table (e.g., `:detector_id`,
 `:strong_beam`).
 
+To read other attributes, give your own list to `table` with the `attributes`
+keyword. See [Add a track column](tracks.md#add-a-track-column) for an example.
+
 ## Explore interactively
 
-Don't know what's in the file? Use `explore`:
+If you do not know what a file holds, use [`explore`](@ref):
 
 ```julia
 t = explore(g)
 ```
 
-This opens an interactive browser showing all datasets, their dimensions,
-and lets you select variables visually. The result is an `H5Table` ready
-for `DataFrame(t)`.
+`explore` shows the groups and datasets of the file as a tree in the terminal.
+Use the keyboard to select datasets:
+
+1. Press ↑ and ↓ to move. Press → to open a group and ← to close it.
+2. Press Space on a dataset to select it. A selected dataset turns green. A grey `[-]` marks a dataset that does not fit in one table with your selection.
+3. Press Enter to finish.
+
+`explore` then returns a table with the selected datasets, which you can give to
+`DataFrame`. For a granule, it reads the selected datasets from every track. If
+you press Enter before you select a dataset, `explore` stops with an error.
+Press Ctrl-C to stop without a table. The docstring of
+[`explore`](@ref SpaceAltimetry.H5Tables.explore(::SpaceAltimetry.H5Tables.HDF5.File)) lists more keys.

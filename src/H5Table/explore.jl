@@ -462,7 +462,7 @@ Interactively explore an HDF5 file with a tree menu. Select variables to build a
   - **r**: toggle auto-include references (header shows [R])
   - **c**: clear all selections
   - **q/Enter**: confirm selection and return H5Table
-  - **Ctrl-C**: cancel
+  - **Ctrl-C**: cancel, which throws an `InterruptException`
 
 Incompatible variables (can't flatten with current selection) are shown as `[-]` in grey.
 Dims and descriptions are resolved lazily as you unfold groups.
@@ -496,6 +496,9 @@ function select(file::HDF5.File; pagesize::Int = min(displaysize(stdout)[1] - 3,
 
     # Shared cursor Ref — passed to request() so keypress can sync cursor position
     cursor_ref = Ref(1)
+    # `q` ends the menu without a pick, so it records the confirmation itself.
+    # Enter sets `menu.chosen`; Ctrl-C leaves both false.
+    confirmed = Ref(false)
 
     # Saved attribute selections (for groups: preserve across close/open cycles)
     saved_attr_selections = Set{String}()
@@ -584,6 +587,7 @@ function select(file::HDF5.File; pagesize::Int = min(displaysize(stdout)[1] - 3,
             _mark_groups!(root)
             return false
         elseif i == UInt32('q')
+            confirmed[] = true
             return true
         elseif i == UInt32(TerminalMenus.ARROW_LEFT)
             if !node.foldchildren && !isempty(node.children)
@@ -646,6 +650,7 @@ function select(file::HDF5.File; pagesize::Int = min(displaysize(stdout)[1] - 3,
     menu = TreeMenu(root; pagesize = pagesize - 1, dynamic = true, maxsize = pagesize - 1, keypress)
     TerminalMenus.request(menu; cursor = cursor_ref)
     _EXPLORER_CTX[] = nothing  # cleanup
+    (menu.chosen || confirmed[]) || throw(InterruptException())
 
     selected_paths = collect_selected(root)
     selected_attrs = collect_selected_attrs(root)
@@ -656,6 +661,8 @@ function select(file::HDF5.File; pagesize::Int = min(displaysize(stdout)[1] - 3,
         attr_name = split(path, "/")[end]
         push!(selected_attrs, Symbol(attr_name) => path)
     end
-    isempty(selected_paths) && isempty(selected_attrs) && error("No variables selected")
+    isempty(selected_paths) && isempty(selected_attrs) && error(
+        "No variables selected. Move to a dataset, press Space to select it, then press Enter.",
+    )
     return selected_paths, selected_attrs
 end

@@ -27,13 +27,14 @@ gs = search(:ICESat2, :ATL08; extent=extent, after=DateTime(2020, 1, 1))
 ```
 
 This queries NASA's CMR API and returns a vector of granules with download URLs
-and spatial footprints.
+and spatial footprints. The results are not guaranteed to contain data in your
+extent, because CMR matches the extent with the coarse footprint of each granule.
 
 ### Search parameters
 
 | Parameter | Type | Description |
 |:----------|:-----|:------------|
-| `extent` | `Extent` | Bounding box to filter spatially |
+| `extent` | `Extent` | Only granules whose (coarse) footprint intersects this box |
 | `version` | `Int` | Data product version (default varies per mission) |
 | `after` | `DateTime` | Only granules acquired after this date |
 | `before` | `DateTime` | Only granules acquired before this date |
@@ -62,8 +63,8 @@ g03 = search(g08, :ATL03)  # same orbit, different product
 
 ## Spatial footprints
 
-Each granule from `search` carries a footprint polygon from the CMR metadata.
-Get it with `footprint(g)`, as a `GeoInterface.MultiPolygon` of longitude and
+Each granule from [`search`](@ref) carries a footprint polygon from the CMR metadata.
+Get it with [`footprint(g)`](@ref footprint), as a `GeoInterface.MultiPolygon` of longitude and
 latitude (EPSG:4326):
 
 ```julia
@@ -75,10 +76,10 @@ lon, lat = GI.coordinates(fp)[1][1][1]   # first polygon, outer ring, first poin
 ```
 
 Packages that accept GeoInterface geometries, such as GeometryOps, accept the
-footprint. `g.polygons` holds the same polygons as nested vectors
-of `[lon, lat]` points.
+footprint. `g.polygons` holds the same polygons as CMR lists them: nested
+vectors of `[lat, lon]` points.
 
-For a local granule from `granule` or `granules`, `g.polygons` is empty, and
+For a local granule from [`granule`](@ref) or [`granules`](@ref), `g.polygons` is empty, and
 `footprint(g)` reads the footprint from the file. ICESat-2 files store it in
 `orbit_info`. GEDI and ICESat files have no footprint, so `footprint(g)` returns
 their bounding box (`GeoInterface.extent(g)`) as a polygon, and warns once.

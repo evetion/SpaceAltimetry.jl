@@ -52,6 +52,18 @@ g = dummy(ICESat_Granule{:GLAH14}) # hide
 vars_table(SpaceAltimetry.default_variables(g)) # hide
 ```
 
+The file stores `longitude` from 0° to 360°, and `table` gives it as stored. The
+other missions and `Extent` use −180° to 180°. To shift the longitudes, for
+example before [`InExtent`](@ref) with negative longitudes, use
+[`ToLongitude180`](@ref) as an operation, or as the transform of your own
+`longitude` variable:
+
+```julia
+df = table(g) |> ToLongitude180() |> DataFrame
+
+lon = Variable(:longitude, "Data_40HZ/Geolocation/d_lon", Float64, ToLongitude180())
+```
+
 ## Additional Fields
 
 GLAH14 includes extra surface characterization compared to GLAH06:

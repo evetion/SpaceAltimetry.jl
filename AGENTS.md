@@ -70,6 +70,25 @@ parameterized on a product symbol:
 A granule carries `(id, url, info, polygons)`. `table(g)` opens the file
 and dispatches to the product-specific `default_variables(g)` schema.
 
+### Harmony spatial subsets
+
+NASA Harmony appends `_subsetted` to the canonical ICESat-2 basename, for
+example `ATL03_..._007_01_subsetted.h5`. Keep both canonical and subsetted
+names valid in `granule`, `info`, and product conversion. In particular,
+`convert(:ATL08, atl03)` must preserve the suffix so automatic ATL03/ATL08
+pairing finds the matching subset.
+
+ATL03 photon arrays and ATL08 `signal_photons` arrays normally have different
+lengths, especially after spatial subsetting. Classification joins them by
+`ph_segment_id` and `classed_pc_indx`; never align the arrays by position or
+require equal lengths.
+
+Harmony may retain an ATL03 beam while omitting that beam's ATL08
+`signal_photons` group. `classify` omits such requested beams and emits one
+warning listing every omitted beam. Keep both HDF5 files open once, but read
+ATL08 mappings one beam at a time: full ATL08 mapping arrays can consume
+hundreds of megabytes.
+
 ## The H5Table submodule (where most of the action happens)
 
 `H5Table` is a small, self-contained submodule. Treat it as a generic
@@ -177,6 +196,11 @@ wouldn't flatten cleanly together.
   for any dim resolution / transform / explorer change.
 - `test/sl.jl` covers end-to-end `table(g)` per product and search/
   download stubs.
+- For ATL03/ATL08 subset regressions, use `write_atl03_spatial_subset` and
+  `write_atl08_spatial_subset` in `test/sl.jl`. They create compact,
+  contiguous spatial slices from the existing fixtures. Verify differing
+  ATL03/ATL08 lengths, automatic `_subsetted` pairing, one aggregated warning
+  for missing mappings, and exact classification-vector alignment.
 
 ## Style
 
@@ -189,6 +213,18 @@ wouldn't flatten cleanly together.
 - Keep submodule boundaries: `H5Table` should remain usable as a
   standalone generic reader; SpaceAltimetry-specific logic stays in
   `src/{GEDI,ICESat,ICESat-2}/`.
+
+## Documentation
+
+The docs follow the [Diátaxis](https://diataxis.fr/) framework, to some
+extent. The navigation is in `docs/mkdocs.yml`. Put a new page in the section
+that matches its purpose:
+
+- Tutorials (`docs/src/tutorial/`): a first walk through search, download and reading.
+- Guides (`docs/src/guides/`): how to do one task, such as downloading or selecting variables.
+- Background (`docs/src/topics/HDF5.md`, `granules.md`, `search.md`): how the package works.
+- Mission pages (`docs/src/topics/<Mission>.md`) and product pages (`docs/src/topics/<mission>/`): what each mission and product holds.
+- Reference (`docs/src/reference/`): the docstrings.
 
 ## When in doubt
 

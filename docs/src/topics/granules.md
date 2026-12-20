@@ -8,7 +8,7 @@ granules.
 
 Each granule maps to one HDF5 file and carries metadata: a unique ID, a URL
 (local path or remote), product info, and an optional spatial footprint (polygon).
-Use `footprint(g)` to get the footprint as a GeoInterface multipolygon; see
+Use [`footprint(g)`](@ref footprint) to get the footprint as a GeoInterface multipolygon; see
 [Spatial footprints](search.md#spatial-footprints).
 
 ## Granule Types
@@ -35,5 +35,5 @@ gs = search(:ICESat2, :ATL08; extent=extent, after=DateTime(2020, 1, 1))
 
 ## Dispatching on Granules
 
-The granule type determines which `default_variables`, `default_attributes`,
-and `default_tracks` are used by `table(g)` and `explore(g)`.
+The granule type determines which [`default_variables`](@ref SpaceAltimetry.default_variables), [`default_attributes`](@ref SpaceAltimetry.default_attributes),
+and [`default_tracks`](@ref SpaceAltimetry.default_tracks) are used by [`table(g)`](@ref table) and [`explore(g)`](@ref explore).

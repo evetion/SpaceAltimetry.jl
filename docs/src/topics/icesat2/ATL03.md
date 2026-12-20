@@ -73,7 +73,7 @@ The `:quality` column holds the `quality_ph` label of each photon, and
 [`ICESat2.Quality`](@ref) keeps the `nominal` photons. Version 7 added labels
 for photons in nearly (`tx_part_sat`) or fully (`tx_full_sat`) saturated
 pulses. Version 6 has no saturation flag, so there these photons are `nominal`.
-So on version 7, `ICESat2.Quality` also drops the photons in saturated pulses.
+So on version 7, [`ICESat2.Quality`](@ref) also drops the photons in saturated pulses.
 To keep them:
 
 ```julia
