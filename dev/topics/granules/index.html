@@ -324,7 +324,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -799,7 +799,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -911,7 +911,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -927,7 +927,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1860,7 +1860,7 @@ package if you use it in production.
 <p><a id='What-is-a-Granule?'></a></p>
 <p><a id='What-is-a-Granule?-1'></a></p>
 <h2 id="what-is-a-granule">What is a Granule?<a class="headerlink" href="#what-is-a-granule" title="Permanent link">&para;</a></h2>
-<p>Each granule maps to one HDF5 file and carries metadata: a unique ID, a URL (local path or remote), product info, and an optional spatial footprint (polygon). Use <code>footprint(g)</code> to get the footprint as a GeoInterface multipolygon; see <a href="../search/#spatial-footprints">Spatial footprints</a>.</p>
+<p>Each granule maps to one HDF5 file and carries metadata: a unique ID, a URL (local path or remote), product info, and an optional spatial footprint (polygon). Use <a href="../../reference/granules/#SpaceAltimetry.footprint-Tuple{SpaceAltimetry.Granule}"><code>footprint(g)</code></a> to get the footprint as a GeoInterface multipolygon; see <a href="../search/#spatial-footprints">Spatial footprints</a>.</p>
 <p><a id='Granule-Types'></a></p>
 <p><a id='Granule-Types-1'></a></p>
 <h2 id="granule-types">Granule Types<a class="headerlink" href="#granule-types" title="Permanent link">&para;</a></h2>
@@ -1886,7 +1886,7 @@ package if you use it in production.
 <p><a id='Dispatching-on-Granules'></a></p>
 <p><a id='Dispatching-on-Granules-1'></a></p>
 <h2 id="dispatching-on-granules">Dispatching on Granules<a class="headerlink" href="#dispatching-on-granules" title="Permanent link">&para;</a></h2>
-<p>The granule type determines which <code>default_variables</code>, <code>default_attributes</code>, and <code>default_tracks</code> are used by <code>table(g)</code> and <code>explore(g)</code>.</p>
+<p>The granule type determines which <a href="../../reference/data/#SpaceAltimetry.default_variables"><code>default_variables</code></a>, <a href="../../reference/data/#SpaceAltimetry.default_attributes"><code>default_attributes</code></a>, and <a href="../../reference/data/#SpaceAltimetry.default_tracks"><code>default_tracks</code></a> are used by <a href="../../reference/data/#SpaceAltimetry.table"><code>table(g)</code></a> and <a href="../../reference/data/#SpaceAltimetry.H5Tables.explore-Tuple{SpaceAltimetry.Granule}"><code>explore(g)</code></a>.</p>
 
 
 

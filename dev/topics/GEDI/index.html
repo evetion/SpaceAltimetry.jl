@@ -322,7 +322,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -799,7 +799,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -908,7 +908,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -924,7 +924,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1491,6 +1491,17 @@ package if you use it in production.
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coverage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#products" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1824,9 +1835,39 @@ package if you use it in production.
 <p><a id='GEDI-1'></a></p>
 <h1 id="gedi">GEDI<a class="headerlink" href="#gedi" title="Permanent link">&para;</a></h1>
 <p>GEDI—launched in 2018—is attached to the ISS and investigates global ecosystems<sup id="fnref:dub"><a class="footnote-ref" href="#fn:dub">1</a></sup>.</p>
-<p>We currently only support the L2A product, at version 2 and version 3 (released 2026). <code>search</code> returns version 3 by default; pass <code>version = 2</code> for version 2.</p>
+<p>We currently only support the L2A product, at version 2 and version 3 (released 2026). <a href="../../reference/search/#SpaceAltimetry.search"><code>search</code></a> returns version 3 by default; pass <code>version = 2</code> for version 2.</p>
 <p>See their <a href="https://gedi.umd.edu">website</a>.</p>
-<p>Use <a href="../../reference/api/#SpaceAltimetry.GEDI.Quality"><code>GEDI.Quality</code></a> with <code>filter</code> or in an operation pipeline to apply the full algorithm-aware L2A quality criteria used by <a href="../../reference/data/#SpaceAltimetry.points-Tuple{ICESat_Granule{:GLAH06}}"><code>points</code></a><code>(g; filtered=true)</code>. Apply <a href="../../reference/api/#SpaceAltimetry.GEDI.Sensitivity"><code>GEDI.Sensitivity</code></a> afterwards to retain returns above a sensitivity threshold.</p>
+<p>Use <a href="../../reference/api/#SpaceAltimetry.GEDI.Quality"><code>GEDI.Quality</code></a> with <a href="../../reference/api/#Base.filter-Tuple{Filter, Union{DataFrames.DataFrame, SpaceAltimetry.H5Tables.PartitionedH5Table, SpaceAltimetry.AbstractTable, SpaceAltimetry.H5Tables.H5Table}}"><code>filter</code></a> or in an operation pipeline to apply the full algorithm-aware L2A quality criteria used by <a href="../../reference/data/#SpaceAltimetry.points-Tuple{ICESat_Granule{:GLAH06}}"><code>points</code></a><code>(g; filtered=true)</code>. Apply <a href="../../reference/api/#SpaceAltimetry.GEDI.Sensitivity"><code>GEDI.Sensitivity</code></a> afterwards to retain returns above a sensitivity threshold.</p>
+<p><a id='Coverage'></a></p>
+<p><a id='Coverage-1'></a></p>
+<h2 id="coverage">Coverage<a class="headerlink" href="#coverage" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Data period</td>
+<td style="text-align: left;">April 2019 to now. GEDI was stored on the ISS from 17 March 2023<sup id="fnref:status"><a class="footnote-ref" href="#fn:status">2</a></sup>, and CMR has no granules between 16 March 2023 and 26 April 2024</td>
+</tr>
+<tr>
+<td style="text-align: left;">Latitudes</td>
+<td style="text-align: left;">51.6° S to 51.6° N<sup id="fnref:hancock"><a class="footnote-ref" href="#fn:hancock">3</a></sup></td>
+</tr>
+</tbody>
+</table>
+<p>To see when GEDI measured your area, search for the granules:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">area</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Extent</span><span class="p">(</span><span class="n">X</span><span class="o">=</span><span class="p">(</span><span class="mf">6.6</span><span class="p">,</span><span class="w"> </span><span class="mf">7.1</span><span class="p">),</span><span class="w"> </span><span class="n">Y</span><span class="o">=</span><span class="p">(</span><span class="mf">45.7</span><span class="p">,</span><span class="w"> </span><span class="mf">46.0</span><span class="p">))</span><span class="w">  </span><span class="c"># Mont Blanc massif</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">gs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:GEDI</span><span class="p">,</span><span class="w"> </span><span class="ss">:GEDI02_A</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">area</span><span class="p">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">length</span><span class="p">(</span><span class="n">gs</span><span class="p">)</span><span class="w">                       </span><span class="c"># number of granules over the area</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">extrema</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">info</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="o">.</span><span class="n">date</span><span class="p">,</span><span class="w"> </span><span class="n">gs</span><span class="p">)</span><span class="w">   </span><span class="c"># first and last date</span>
+</code></pre></div>
+<p><code>search</code> uses a coarse footprint of each granule, so some granules have no data in a small area. See <a href="../search/#remote-search-nasa-cmr">Remote Search</a>.</p>
 <p><a id='Products'></a></p>
 <p><a id='Products-1'></a></p>
 <h2 id="products">Products<a class="headerlink" href="#products" title="Permanent link">&para;</a></h2>
@@ -1838,6 +1879,12 @@ package if you use it in production.
 <ol>
 <li id="fn:dub">
 <p>Dubayah, Ralph, James Bryan Blair, Scott Goetz, Lola Fatoyinbo, Matthew Hansen, Sean Healey, Michelle Hofton, et al. 2020. "The Global Ecosystem Dynamics Investigation: High-Resolution Laser Ranging of the Earth's Forests and Topography." Science of Remote Sensing 1 (June): 100002. https://doi.org/10/ggjxx8.&#160;<a class="footnote-backref" href="#fnref:dub" title="Jump back to footnote 1 in the text">&#8617;</a></p>
+</li>
+<li id="fn:status">
+<p>GEDI, <a href="https://gedi.umd.edu/mission-status/">Current Mission Status</a>.&#160;<a class="footnote-backref" href="#fnref:status" title="Jump back to footnote 2 in the text">&#8617;</a></p>
+</li>
+<li id="fn:hancock">
+<p>Hancock, Steven, John Armston, Michelle Hofton, Xiaoli Sun, Hao Tang, Laura I. Duncanson, James R. Kellner, and Ralph Dubayah. 2019. "The GEDI Simulator: A Large-Footprint Waveform Lidar Simulator for Calibration and Validation of Spaceborne Missions." Earth and Space Science 6 (2): 294–310. https://doi.org/10.1029/2018EA000506.&#160;<a class="footnote-backref" href="#fnref:hancock" title="Jump back to footnote 3 in the text">&#8617;</a></p>
 </li>
 </ol>
 </div>

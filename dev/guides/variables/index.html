@@ -324,7 +324,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -915,7 +915,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -1024,7 +1024,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -1040,7 +1040,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1878,16 +1878,17 @@ package if you use it in production.
 <p><a id='Selecting-Variables'></a></p>
 <p><a id='Selecting-Variables-1'></a></p>
 <h1 id="selecting-variables">Selecting Variables<a class="headerlink" href="#selecting-variables" title="Permanent link">&para;</a></h1>
-<p>By default, <code>table(g)</code> reads a curated set of variables for each product. You can customize which columns you get.</p>
+<p>By default, <a href="../../reference/data/#SpaceAltimetry.table"><code>table(g)</code></a> reads a curated set of variables for each product. You can customize which columns you get.</p>
 <p><a id='Viewing-defaults'></a></p>
 <p><a id='Viewing-defaults-1'></a></p>
 <h2 id="viewing-defaults">Viewing defaults<a class="headerlink" href="#viewing-defaults" title="Permanent link">&para;</a></h2>
+<p><a href="../../reference/data/#SpaceAltimetry.default_variables"><code>default_variables</code></a> gives the columns that <code>table(g)</code> reads:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">"ATL08_20201121151145_08920913_007_01.h5"</span><span class="p">)</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">vars</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">default_variables</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
 </code></pre></div>
-<p>Each <code>Variable</code> has a name, HDF5 path, element type, and optional transform.</p>
+<p>Each <a href="../../reference/data/#SpaceAltimetry.H5Tables.Variable"><code>Variable</code></a> has a name, HDF5 path, element type, and optional transform.</p>
 <p><a id='Adding-extra-columns'></a></p>
 <p><a id='Adding-extra-columns-1'></a></p>
 <h2 id="adding-extra-columns">Adding extra columns<a class="headerlink" href="#adding-extra-columns" title="Permanent link">&para;</a></h2>
@@ -1901,7 +1902,29 @@ package if you use it in production.
 <p><a id='Canopy-height-variants'></a></p>
 <p><a id='Canopy-height-variants-1'></a></p>
 <h2 id="canopy-height-variants">Canopy height variants<a class="headerlink" href="#canopy-height-variants" title="Permanent link">&para;</a></h2>
-<p>ATL08 and GEDI have pre-defined canopy variable sets:</p>
+<p>ATL08 and GEDI have different variables for their ground and canopy measurements. By default, the <code>height</code> column of <code>table(g)</code> is the height of the ground. The canopy variants put the height of the vegetation in the <code>height</code> column instead. For ATL08, use <a href="../../reference/data/#SpaceAltimetry.atl08_canopy_variables"><code>atl08_canopy_variables</code></a>. For GEDI, use <a href="../../reference/data/#SpaceAltimetry.gedi_l2a_canopy_variables"><code>gedi_l2a_canopy_variables</code></a>.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Product</th>
+<th style="text-align: left;">Default <code>height</code> (ground)</th>
+<th style="text-align: left;">Canopy <code>height</code> (vegetation)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">ATL08</td>
+<td style="text-align: left;"><code>h_te_mean</code>, the mean height of the ground in each 100 m segment</td>
+<td style="text-align: left;"><code>h_mean_canopy_abs</code>, the mean height of the vegetation in each segment</td>
+</tr>
+<tr>
+<td style="text-align: left;">GEDI L2A</td>
+<td style="text-align: left;"><code>elev_lowestmode</code>, the lowest return of each shot, which is usually the ground</td>
+<td style="text-align: left;"><code>elev_highestreturn</code>, the highest return of each shot, which is usually the top of the vegetation</td>
+</tr>
+</tbody>
+</table>
+<p>Both heights are above the ellipsoid.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c"># ATL08 canopy (reads h_mean_canopy_abs instead of h_te_mean)</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">;</span><span class="w"> </span><span class="n">variables</span><span class="o">=</span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">atl08_canopy_variables</span><span class="p">())</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
@@ -1909,7 +1932,7 @@ package if you use it in production.
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c"># for a version 3 GEDI granule g</span>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">;</span><span class="w"> </span><span class="n">variables</span><span class="o">=</span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">gedi_l2a_canopy_variables</span><span class="p">(</span><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">))</span>
 </code></pre></div>
-<p>For GEDI, pass the product version, here <code>version = 3</code>, so the quality flag matches the granule. <code>gedi_l2a_canopy_variables(g)</code> takes the version from the granule <code>g</code>.</p>
+<p>For GEDI, pass the product version, here <code>version = 3</code>, so the quality flag matches the granule. <a href="../../reference/data/#SpaceAltimetry.gedi_l2a_canopy_variables"><code>gedi_l2a_canopy_variables(g)</code></a> takes the version from the granule <code>g</code>.</p>
 <p><a id='Custom-variable-from-scratch'></a></p>
 <p><a id='Custom-variable-from-scratch-1'></a></p>
 <h2 id="custom-variable-from-scratch">Custom variable from scratch<a class="headerlink" href="#custom-variable-from-scratch" title="Permanent link">&para;</a></h2>
@@ -1921,7 +1944,7 @@ package if you use it in production.
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">Variable</span><span class="p">(</span><span class="ss">:time</span><span class="p">,</span><span class="w"> </span><span class="s">"land_segments/delta_time"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">,</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="n">ToDateTime</span><span class="p">(</span><span class="s">"/ancillary_data/atlas_sdp_gps_epoch"</span><span class="p">,</span><span class="w"> </span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">gps_offset</span><span class="p">))</span>
 </code></pre></div>
-<p>Direct <code>H5Table</code> construction uses the same <code>Variable</code> form for transformed columns:</p>
+<p>Direct <a href="../../reference/data/#SpaceAltimetry.H5Tables.H5Table"><code>H5Table</code></a> construction uses the same <code>Variable</code> form for transformed columns:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">H5Tables</span><span class="o">.</span><span class="n">H5Table</span><span class="p">(</span><span class="n">file</span><span class="p">;</span><span class="w"> </span><span class="n">vars</span><span class="o">=</span><span class="p">[</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:is_land</span><span class="p">,</span><span class="w"> </span><span class="s">"land_segments/surf_type"</span><span class="p">,</span><span class="w"> </span><span class="kt">Int8</span><span class="p">,</span><span class="w"> </span><span class="n">ToBool</span><span class="p">()),</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="p">])</span>
@@ -1936,41 +1959,52 @@ package if you use it in production.
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><code>ToBool()</code></td>
+<td style="text-align: left;"><a href="../../reference/data/#SpaceAltimetry.H5Tables.ToBool"><code>ToBool()</code></a></td>
 <td style="text-align: left;">nonzero → <code>true</code></td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>InvertBool()</code></td>
+<td style="text-align: left;"><a href="../../reference/data/#SpaceAltimetry.H5Tables.InvertBool"><code>InvertBool()</code></a></td>
 <td style="text-align: left;">zero → <code>true</code></td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>ToDateTime(epoch_path, offset)</code></td>
+<td style="text-align: left;"><a href="../../reference/data/#SpaceAltimetry.H5Tables.ToDateTime"><code>ToDateTime(epoch_path, offset)</code></a></td>
 <td style="text-align: left;">delta_time → DateTime</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>ToDateTimeConst(offset)</code></td>
+<td style="text-align: left;"><a href="../../reference/data/#SpaceAltimetry.H5Tables.ToDateTimeConst"><code>ToDateTimeConst(offset)</code></a></td>
 <td style="text-align: left;">delta_time → DateTime (fixed epoch)</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>SliceRow(n)</code></td>
+<td style="text-align: left;"><a href="../../reference/data/#SpaceAltimetry.H5Tables.SliceRow"><code>SliceRow(n)</code></a></td>
 <td style="text-align: left;">take row <code>n</code> from 2D dataset</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="../../reference/api/#SpaceAltimetry.ToLongitude180"><code>ToLongitude180()</code></a></td>
+<td style="text-align: left;">longitude 0°–360° → −180°–180°</td>
 </tr>
 </tbody>
 </table>
 <p><a id='Attributes'></a></p>
 <p><a id='Attributes-1'></a></p>
 <h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
-<p>Attributes are scalar metadata attached to each track (partition):</p>
+<p>Attributes (<a href="../../reference/data/#SpaceAltimetry.H5Tables.Attribute"><code>Attribute</code></a>) are scalar metadata attached to each track (partition). <a href="../../reference/data/#SpaceAltimetry.default_attributes"><code>default_attributes</code></a> gives them:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">attrs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">default_attributes</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
 </code></pre></div>
 <p>They become constant columns in the resulting table (e.g., <code>:detector_id</code>, <code>:strong_beam</code>).</p>
+<p>To read other attributes, give your own list to <code>table</code> with the <code>attributes</code> keyword. See <a href="../tracks/#add-a-track-column">Add a track column</a> for an example.</p>
 <p><a id='Explore-interactively'></a></p>
 <p><a id='Explore-interactively-1'></a></p>
 <h2 id="explore-interactively">Explore interactively<a class="headerlink" href="#explore-interactively" title="Permanent link">&para;</a></h2>
-<p>Don't know what's in the file? Use <code>explore</code>:</p>
+<p>If you do not know what a file holds, use <a href="../../reference/data/#SpaceAltimetry.H5Tables.explore-Tuple{SpaceAltimetry.Granule}"><code>explore</code></a>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
 </code></pre></div>
-<p>This opens an interactive browser showing all datasets, their dimensions, and lets you select variables visually. The result is an <code>H5Table</code> ready for <code>DataFrame(t)</code>.</p>
+<p><code>explore</code> shows the groups and datasets of the file as a tree in the terminal. Use the keyboard to select datasets:</p>
+<ol>
+<li>Press ↑ and ↓ to move. Press → to open a group and ← to close it.</li>
+<li>Press Space on a dataset to select it. A selected dataset turns green. A grey <code>[-]</code> marks a dataset that does not fit in one table with your selection.</li>
+<li>Press Enter to finish.</li>
+</ol>
+<p><code>explore</code> then returns a table with the selected datasets, which you can give to <code>DataFrame</code>. For a granule, it reads the selected datasets from every track. If you press Enter before you select a dataset, <code>explore</code> stops with an error. Press Ctrl-C to stop without a table. The docstring of <a href="../../reference/data/#SpaceAltimetry.H5Tables.explore-Tuple{HDF5.File}"><code>explore</code></a> lists more keys.</p>
 
 
 

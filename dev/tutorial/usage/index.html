@@ -324,7 +324,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -926,7 +926,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -1035,7 +1035,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -1051,7 +1051,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1914,9 +1914,10 @@ package if you use it in production.
 <p><a id='.-Download'></a></p>
 <p><a id='.-Download-1'></a></p>
 <h2 id="2-download">2. Download<a class="headerlink" href="#2-download" title="Permanent link">&para;</a></h2>
-<p>Set up NASA Earthdata credentials (once):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">netrc!</span><span class="p">(</span><span class="s">"username"</span><span class="p">,</span><span class="w"> </span><span class="s">"password"</span><span class="p">)</span>
+<p>Downloads need a free NASA Earthdata Login account. Create one at <a href="https://urs.earthdata.nasa.gov">urs.earthdata.nasa.gov</a>, then save your username and password once:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">netrc!</span><span class="p">(</span><span class="s">"username"</span><span class="p">,</span><span class="w"> </span><span class="s">"password"</span><span class="p">)</span>
 </code></pre></div>
+<p>See <a href="../../guides/downloads/#credentials">Credentials</a> for what <a href="../../reference/utilities/#SpaceAltimetry.netrc!-Tuple{Any, Any}"><code>netrc!</code></a> does.</p>
 <p>Download a single granule or a batch (uses aria2c for parallel downloads):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c"># Single file</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">download!</span><span class="p">(</span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="s">"data/"</span><span class="p">)</span>
@@ -1942,7 +1943,7 @@ package if you use it in production.
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
 </code></pre></div>
-<p><code>table(g)</code> returns a lazy Tables.jl-compatible object. Columns are the default variables for that product — see each product page for details.</p>
+<p><a href="../../reference/data/#SpaceAltimetry.table"><code>table(g)</code></a> returns a lazy Tables.jl-compatible object. Columns are the default variables for that product — see each product page for details.</p>
 <p>Filter as you would any DataFrame:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c"># Keep only high-quality data</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">filter!</span><span class="p">(</span><span class="ss">:quality</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">identity</span><span class="p">,</span><span class="w"> </span><span class="n">df</span><span class="p">)</span>
@@ -1973,7 +1974,7 @@ package if you use it in production.
 <li><a href="../../guides/downloads/">Downloading guide</a> — syncing, resuming, aria2c details</li>
 <li><a href="../../guides/variables/">Selecting variables</a> — custom columns, canopy heights</li>
 <li><a href="../../guides/tracks/">Track filtering</a> — choosing specific beams</li>
-<li><a href="../../guides/migration/">Migration guide</a> — coming from <code>points()</code></li>
+<li><a href="../../guides/migration/">Migration guide</a> — coming from <a href="../../reference/data/#SpaceAltimetry.points-Tuple{ICESat_Granule{:GLAH06}}"><code>points()</code></a></li>
 </ul>
 
 

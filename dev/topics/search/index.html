@@ -324,7 +324,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -799,7 +799,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -911,7 +911,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -927,7 +927,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1904,7 +1904,7 @@ package if you use it in production.
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">gs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL08</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">extent</span><span class="p">,</span><span class="w"> </span><span class="n">after</span><span class="o">=</span><span class="n">DateTime</span><span class="p">(</span><span class="mi">2020</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
 </code></pre></div>
-<p>This queries NASA's CMR API and returns a vector of granules with download URLs and spatial footprints.</p>
+<p>This queries NASA's CMR API and returns a vector of granules with download URLs and spatial footprints. The results are not guaranteed to contain data in your extent, because CMR matches the extent with the coarse footprint of each granule.</p>
 <p><a id='Search-parameters'></a></p>
 <p><a id='Search-parameters-1'></a></p>
 <h3 id="search-parameters">Search parameters<a class="headerlink" href="#search-parameters" title="Permanent link">&para;</a></h3>
@@ -1920,7 +1920,7 @@ package if you use it in production.
 <tr>
 <td style="text-align: left;"><code>extent</code></td>
 <td style="text-align: left;"><code>Extent</code></td>
-<td style="text-align: left;">Bounding box to filter spatially</td>
+<td style="text-align: left;">Only granules whose (coarse) footprint intersects this box</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>version</code></td>
@@ -1964,15 +1964,15 @@ package if you use it in production.
 <p><a id='Spatial-footprints'></a></p>
 <p><a id='Spatial-footprints-1'></a></p>
 <h2 id="spatial-footprints">Spatial footprints<a class="headerlink" href="#spatial-footprints" title="Permanent link">&para;</a></h2>
-<p>Each granule from <code>search</code> carries a footprint polygon from the CMR metadata. Get it with <code>footprint(g)</code>, as a <code>GeoInterface.MultiPolygon</code> of longitude and latitude (EPSG:4326):</p>
+<p>Each granule from <a href="../../reference/search/#SpaceAltimetry.search"><code>search</code></a> carries a footprint polygon from the CMR metadata. Get it with <a href="../../reference/granules/#SpaceAltimetry.footprint-Tuple{SpaceAltimetry.Granule}"><code>footprint(g)</code></a>, as a <code>GeoInterface.MultiPolygon</code> of longitude and latitude (EPSG:4326):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">import</span><span class="w"> </span><span class="n">GeoInterface</span><span class="w"> </span><span class="n">as</span><span class="w"> </span><span class="n">GI</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">fp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">footprint</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">GI</span><span class="o">.</span><span class="n">extent</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span><span class="w">                    </span><span class="c"># bounding box of the footprint</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">lon</span><span class="p">,</span><span class="w"> </span><span class="n">lat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GI</span><span class="o">.</span><span class="n">coordinates</span><span class="p">(</span><span class="n">fp</span><span class="p">)[</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="w">   </span><span class="c"># first polygon, outer ring, first point</span>
 </code></pre></div>
-<p>Packages that accept GeoInterface geometries, such as GeometryOps, accept the footprint. <code>g.polygons</code> holds the same polygons as nested vectors of <code>[lon, lat]</code> points.</p>
-<p>For a local granule from <code>granule</code> or <code>granules</code>, <code>g.polygons</code> is empty, and <code>footprint(g)</code> reads the footprint from the file. ICESat-2 files store it in <code>orbit_info</code>. GEDI and ICESat files have no footprint, so <code>footprint(g)</code> returns their bounding box (<code>GeoInterface.extent(g)</code>) as a polygon, and warns once. A granule without polygons and without a local file returns <code>nothing</code>.</p>
+<p>Packages that accept GeoInterface geometries, such as GeometryOps, accept the footprint. <code>g.polygons</code> holds the same polygons as CMR lists them: nested vectors of <code>[lat, lon]</code> points.</p>
+<p>For a local granule from <a href="../../reference/utilities/#SpaceAltimetry.granule-Tuple{AbstractString}"><code>granule</code></a> or <a href="../../reference/utilities/#SpaceAltimetry.granules-Tuple{AbstractString}"><code>granules</code></a>, <code>g.polygons</code> is empty, and <code>footprint(g)</code> reads the footprint from the file. ICESat-2 files store it in <code>orbit_info</code>. GEDI and ICESat files have no footprint, so <code>footprint(g)</code> returns their bounding box (<code>GeoInterface.extent(g)</code>) as a polygon, and warns once. A granule without polygons and without a local file returns <code>nothing</code>.</p>
 
 
 

@@ -322,7 +322,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -799,7 +799,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -908,7 +908,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -924,7 +924,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1143,6 +1143,17 @@ package if you use it in production.
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coverage
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#products" class="md-nav__link">
@@ -1823,15 +1834,44 @@ package if you use it in production.
 <p><a id='ICESat'></a></p>
 <p><a id='ICESat-1'></a></p>
 <h1 id="icesat">ICESat<a class="headerlink" href="#icesat" title="Permanent link">&para;</a></h1>
-<p>The Ice, Cloud, and land Elevation Satellite (1) (ICESat) was the first earth-based LiDAR satellite<sup id="fnref:schutz"><a class="footnote-ref" href="#fn:schutz">1</a></sup>, launched in 2003, with the primary goal of ice sheet monitoring. It had an elevation accuracy of several cm<sup id="fnref2:schutz"><a class="footnote-ref" href="#fn:schutz">1</a></sup> and was operational for five years.</p>
-<p>We currently support the GLAH06 (Land Ice) and GLA14 (Land Surface) data products (at version 34).</p>
+<p>The Ice, Cloud, and land Elevation Satellite (1) (ICESat) was the first earth-based LiDAR satellite<sup id="fnref:schutz"><a class="footnote-ref" href="#fn:schutz">1</a></sup>, launched in 2003, with the primary goal of ice sheet monitoring. It had an elevation accuracy of several cm<sup id="fnref2:schutz"><a class="footnote-ref" href="#fn:schutz">1</a></sup> and measured from 2003 to 2009.</p>
+<p>We currently support the GLAH06 (Global Elevation) and GLAH14 (Land Surface) data products (at version 34).</p>
 <p>See their <a href="https://icesat.gsfc.nasa.gov/icesat/">website</a>.</p>
 <p>Mission-specific filters and transforms are available under the exported <code>ICESat</code> module, including <a href="../../reference/api/#SpaceAltimetry.ICESat.Quality"><code>ICESat.Quality</code></a>, <a href="../../reference/api/#SpaceAltimetry.ICESat.SaturationCorrect"><code>ICESat.SaturationCorrect</code></a>, and <a href="../../reference/api/#SpaceAltimetry.ICESat.TopexToWGS84"><code>ICESat.TopexToWGS84</code></a>.</p>
+<p><a id='Coverage'></a></p>
+<p><a id='Coverage-1'></a></p>
+<h2 id="coverage">Coverage<a class="headerlink" href="#coverage" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Data period</td>
+<td style="text-align: left;">20 February 2003 to 11 October 2009, in measurement campaigns of about one month<sup id="fnref:nsidc"><a class="footnote-ref" href="#fn:nsidc">2</a></sup></td>
+</tr>
+<tr>
+<td style="text-align: left;">Latitudes</td>
+<td style="text-align: left;">86° S to 86° N<sup id="fnref2:nsidc"><a class="footnote-ref" href="#fn:nsidc">2</a></sup></td>
+</tr>
+</tbody>
+</table>
+<p>To see how many granules cover your area, search for them:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">area</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Extent</span><span class="p">(</span><span class="n">X</span><span class="o">=</span><span class="p">(</span><span class="mf">6.6</span><span class="p">,</span><span class="w"> </span><span class="mf">7.1</span><span class="p">),</span><span class="w"> </span><span class="n">Y</span><span class="o">=</span><span class="p">(</span><span class="mf">45.7</span><span class="p">,</span><span class="w"> </span><span class="mf">46.0</span><span class="p">))</span><span class="w">  </span><span class="c"># Mont Blanc massif</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">gs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat</span><span class="p">,</span><span class="w"> </span><span class="ss">:GLAH06</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">area</span><span class="p">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">length</span><span class="p">(</span><span class="n">gs</span><span class="p">)</span><span class="w">                       </span><span class="c"># number of granules over the area</span>
+</code></pre></div>
+<p>ICESat file names have no date, so <a href="../../reference/granules/#SpaceAltimetry.info-Tuple{ICESat_Granule}"><code>info(g)</code></a> has no date for ICESat granules. <a href="../../reference/search/#SpaceAltimetry.search"><code>search</code></a> uses a coarse footprint of each granule, so some granules have no data in a small area. See <a href="../search/#remote-search-nasa-cmr">Remote Search</a>.</p>
 <p><a id='Products'></a></p>
 <p><a id='Products-1'></a></p>
 <h2 id="products">Products<a class="headerlink" href="#products" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="../icesat/GLAH06/">GLAH06</a> — Land Ice Elevation</li>
+<li><a href="../icesat/GLAH06/">GLAH06</a> — Global Elevation</li>
 <li><a href="../icesat/GLAH14/">GLAH14</a> — Land Surface Elevation</li>
 </ul>
 <div class="footnote">
@@ -1839,6 +1879,9 @@ package if you use it in production.
 <ol>
 <li id="fn:schutz">
 <p>Schutz, B. E., H. J. Zwally, C. A. Shuman, D. Hancock, and J. P. DiMarzio. 2005. "Overview of the ICESat Mission." Geophysical Research Letters 32 (21). https://doi.org/10/bzbspg.&#160;<a class="footnote-backref" href="#fnref:schutz" title="Jump back to footnote 1 in the text">&#8617;</a><a class="footnote-backref" href="#fnref2:schutz" title="Jump back to footnote 1 in the text">&#8617;</a></p>
+</li>
+<li id="fn:nsidc">
+<p>NSIDC, <a href="https://nsidc.org/data/glah06/versions/34">GLAS/ICESat L1B Global Elevation Data (HDF5), Version 34</a>.&#160;<a class="footnote-backref" href="#fnref:nsidc" title="Jump back to footnote 2 in the text">&#8617;</a><a class="footnote-backref" href="#fnref2:nsidc" title="Jump back to footnote 2 in the text">&#8617;</a></p>
 </li>
 </ol>
 </div>

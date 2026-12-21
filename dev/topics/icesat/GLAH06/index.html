@@ -91,7 +91,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#glah06-land-ice-elevation" class="md-skip">
+        <a href="#glah06-global-elevation" class="md-skip">
           Skip to content
         </a>
       
@@ -322,7 +322,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -799,7 +799,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -908,7 +908,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -924,7 +924,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1853,9 +1853,9 @@ package if you use it in production.
   
 
 
-<p><a id='GLAH06-—-Land-Ice-Elevation'></a></p>
-<p><a id='GLAH06-—-Land-Ice-Elevation-1'></a></p>
-<h1 id="glah06-land-ice-elevation">GLAH06 — Land Ice Elevation<a class="headerlink" href="#glah06-land-ice-elevation" title="Permanent link">&para;</a></h1>
+<p><a id='GLAH06-—-Global-Elevation'></a></p>
+<p><a id='GLAH06-—-Global-Elevation-1'></a></p>
+<h1 id="glah06-global-elevation">GLAH06 — Global Elevation<a class="headerlink" href="#glah06-global-elevation" title="Permanent link">&para;</a></h1>
 <p>Version 34 — <a href="https://nsidc.org/sites/nsidc.org/files/MULTI-GLAH01-V033-V034-UserGuide.pdf">User Guide</a> · <a href="https://eospso.nasa.gov/sites/default/files/atbd/ATBD-GLAS-02.pdf">ATBD</a></p>
 <p>GLAH06 provides 40 Hz ice sheet elevation data from the Geoscience Laser Altimeter System (GLAS) instrument on ICESat.</p>
 <p><a id='Quick-Start'></a></p>
@@ -1926,6 +1926,11 @@ package if you use it in production.
 </tr>
 </tbody>
 </table>
+<p>The file stores <code>longitude</code> from 0° to 360°, and <code>table</code> gives it as stored. The other missions and <code>Extent</code> use −180° to 180°. To shift the longitudes, for example before <a href="../../../reference/api/#SpaceAltimetry.InExtent"><code>InExtent</code></a> with negative longitudes, use <a href="../../../reference/api/#SpaceAltimetry.ToLongitude180"><code>ToLongitude180</code></a> as an operation, or as the transform of your own <code>longitude</code> variable:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">ToLongitude180</span><span class="p">()</span><span class="w"> </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">DataFrame</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">lon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:longitude</span><span class="p">,</span><span class="w"> </span><span class="s">"Data_40HZ/Geolocation/d_lon"</span><span class="p">,</span><span class="w"> </span><span class="kt">Float64</span><span class="p">,</span><span class="w"> </span><span class="n">ToLongitude180</span><span class="p">())</span>
+</code></pre></div>
 <p><a id='Coordinate-System'></a></p>
 <p><a id='Coordinate-System-1'></a></p>
 <h2 id="coordinate-system">Coordinate System<a class="headerlink" href="#coordinate-system" title="Permanent link">&para;</a></h2>
@@ -1934,19 +1939,19 @@ package if you use it in production.
 <p>ICESat data uses the TOPEX/Poseidon ellipsoid, NOT WGS84. Call <a href="../../../reference/api/#SpaceAltimetry.topex_to_wgs84!"><code>topex_to_wgs84!</code></a><code>(df)</code> to convert heights to WGS84.</p>
 </div>
 <p>Heights must be corrected for saturation <em>before</em> reprojection:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">dropmissing!</span><span class="p">(</span><span class="n">df</span><span class="p">,</span><span class="w"> </span><span class="ss">:height</span><span class="p">)</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">icesat_saturation_correct!</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="w">  </span><span class="c"># height += saturation_correction</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">topex_to_wgs84!</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="w">             </span><span class="c"># reproject to WGS84</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">dropmissing!</span><span class="p">(</span><span class="n">df</span><span class="p">,</span><span class="w"> </span><span class="ss">:height</span><span class="p">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">icesat_saturation_correct!</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="w">  </span><span class="c"># height += saturation_correction</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">topex_to_wgs84!</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="w">             </span><span class="c"># reproject to WGS84</span>
 </code></pre></div>
 <p><a id='Quality-Flag'></a></p>
 <p><a id='Quality-Flag-1'></a></p>
 <h2 id="quality-flag">Quality Flag<a class="headerlink" href="#quality-flag" title="Permanent link">&para;</a></h2>
 <p>The quality flag from Smith et al. (2020) combines multiple criteria:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">icesat_quality</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c"># Equivalent to:</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c"># (elev_use_flg == "valid") &amp; (sigma_att_flg == "good") &amp; (i_numPk == 1) &amp; (saturation_correction &lt; 3)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">icesat_quality</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c"># Equivalent to:</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c"># (elev_use_flg == "valid") &amp; (sigma_att_flg == "good") &amp; (i_numPk == 1) &amp; (saturation_correction &lt; 3)</span>
 </code></pre></div>
 
 

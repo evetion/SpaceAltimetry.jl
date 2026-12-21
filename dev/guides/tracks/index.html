@@ -324,7 +324,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -832,6 +832,17 @@ package if you use it in production.
 </li>
       
         <li class="md-nav__item">
+  <a href="#add-a-track-column" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add a track column
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#iterating-over-tracks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -893,7 +904,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -1002,7 +1013,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -1018,7 +1029,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1856,11 +1867,12 @@ package if you use it in production.
 <p><a id='Track-Filtering'></a></p>
 <p><a id='Track-Filtering-1'></a></p>
 <h1 id="track-filtering">Track Filtering<a class="headerlink" href="#track-filtering" title="Permanent link">&para;</a></h1>
-<p>ICESat-2 and GEDI emit multiple beams simultaneously. By default <code>table(g)</code> reads all beams, returning a <code>PartitionedH5Table</code> with one partition per beam. Use the <code>tracks</code> keyword to restrict which beams are loaded.</p>
+<p>A granule is one file. It holds the measurements along one part of the orbit of the satellite. ICESat-2 and GEDI measure with several laser beams at the same time. Each beam makes its own line of measurements on the ground, called a track. The tracks of one granule are side by side and have the same measurement times. Other granules hold other places and other times.</p>
+<p>By default, <a href="../../reference/data/#SpaceAltimetry.table"><code>table(g)</code></a> reads all tracks, with one partition per track. A <code>DataFrame</code> of it holds the rows of all tracks. The <code>datetime</code>, <code>longitude</code> and <code>latitude</code> columns give the time and the place of each row. Use the <code>tracks</code> keyword to read only some tracks.</p>
 <p><a id='ICESat-2-beams'></a></p>
 <p><a id='ICESat-2-beams-1'></a></p>
 <h2 id="icesat-2-beams">ICESat-2 beams<a class="headerlink" href="#icesat-2-beams" title="Permanent link">&para;</a></h2>
-<p>ICESat-2 has 6 beam pairs: <code>gt1l</code>, <code>gt1r</code>, <code>gt2l</code>, <code>gt2r</code>, <code>gt3l</code>, <code>gt3r</code>. Strong and weak beams alternate based on spacecraft orientation.</p>
+<p>ICESat-2 has ground tracks for 6 beams in 3 pairs: <code>gt1l</code> and <code>gt1r</code>, <code>gt2l</code> and <code>gt2r</code>, <code>gt3l</code> and <code>gt3r</code> (<code>gt1l</code> stands for ground track 1, left). The pairs are about 3.3 km apart, and the two beams of a pair are about 90 m apart. In each pair, one beam is strong and one is weak. Which one is strong depends on the orientation of the spacecraft. The <code>strong_beam</code> column tells you.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">"ATL08_20201121151145_08920913_007_01.h5"</span><span class="p">)</span>
@@ -1874,7 +1886,7 @@ package if you use it in production.
 <p><a id='GEDI-beams'></a></p>
 <p><a id='GEDI-beams-1'></a></p>
 <h2 id="gedi-beams">GEDI beams<a class="headerlink" href="#gedi-beams" title="Permanent link">&para;</a></h2>
-<p>GEDI has 8 beams: <code>BEAM0000</code>, <code>BEAM0001</code>, <code>BEAM0010</code>, <code>BEAM0011</code>, <code>BEAM0101</code>, <code>BEAM0110</code>, <code>BEAM1000</code>, <code>BEAM1011</code>.</p>
+<p>GEDI has ground tracks for 8 beams: <code>BEAM0000</code>, <code>BEAM0001</code>, <code>BEAM0010</code>, <code>BEAM0011</code>, <code>BEAM0101</code>, <code>BEAM0110</code>, <code>BEAM1000</code>, <code>BEAM1011</code>. Their tracks are about 600 m apart. The last four are full power beams, the first four are coverage beams. The <code>strong_beam</code> column is <code>true</code> for the full power beams.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">"GEDI02_A_2020257225350_O09946_02_T08506_02_004_02_V003.h5"</span><span class="p">)</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c"># Full-power beams only</span>
@@ -1883,23 +1895,34 @@ package if you use it in production.
 <p><a id='Default-tracks'></a></p>
 <p><a id='Default-tracks-1'></a></p>
 <h2 id="default-tracks">Default tracks<a class="headerlink" href="#default-tracks" title="Permanent link">&para;</a></h2>
-<p>To see what tracks are read by default for a granule:</p>
+<p>To see what tracks are read by default for a granule, use <a href="../../reference/data/#SpaceAltimetry.default_tracks"><code>default_tracks</code></a>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">default_tracks</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c"># ("gt1l", "gt1r", "gt2l", "gt2r", "gt3l", "gt3r")  for ICESat-2</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c"># ("BEAM0000", ..., "BEAM1011")                       for GEDI</span>
 </code></pre></div>
-<p>ICESat (GLAH) has no beam structure — <code>table(g)</code> always returns a single table.</p>
+<p>ICESat (GLAH) has only one beam, so <code>table(g)</code> returns a single table without tracks.</p>
+<p><a id='Add-a-track-column'></a></p>
+<p><a id='Add-a-track-column-1'></a></p>
+<h2 id="add-a-track-column">Add a track column<a class="headerlink" href="#add-a-track-column" title="Permanent link">&para;</a></h2>
+<p>The table has no column with the name of the track. For ICESat-2, each track group has its name in the attribute <code>groundtrack_id</code>. Add this attribute to the default attributes:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">attributes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">push!</span><span class="p">(</span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">default_attributes</span><span class="p">(</span><span class="n">g</span><span class="p">),</span><span class="w"> </span><span class="n">Attribute</span><span class="p">(</span><span class="ss">:track</span><span class="p">,</span><span class="w"> </span><span class="s">"groundtrack_id"</span><span class="p">))</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">;</span><span class="w"> </span><span class="n">attributes</span><span class="p">)</span>
+</code></pre></div>
+<p>GEDI has no such attribute. Its dataset <code>beam</code> gives the number of the beam for each shot, such as 6 for <code>BEAM0110</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">variables</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">push!</span><span class="p">(</span><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">default_variables</span><span class="p">(</span><span class="n">g</span><span class="p">),</span><span class="w"> </span><span class="n">Variable</span><span class="p">(</span><span class="ss">:beam</span><span class="p">,</span><span class="w"> </span><span class="s">"beam"</span><span class="p">,</span><span class="w"> </span><span class="kt">UInt16</span><span class="p">))</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">;</span><span class="w"> </span><span class="n">variables</span><span class="p">)</span>
+</code></pre></div>
 <p><a id='Iterating-over-tracks'></a></p>
 <p><a id='Iterating-over-tracks-1'></a></p>
 <h2 id="iterating-over-tracks">Iterating over tracks<a class="headerlink" href="#iterating-over-tracks" title="Permanent link">&para;</a></h2>
-<p>Each partition in a <code>PartitionedH5Table</code> corresponds to one track:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">using</span><span class="w"> </span><span class="n">DataFrames</span><span class="p">,</span><span class="w"> </span><span class="n">Tables</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">for</span><span class="w"> </span><span class="n">part</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">Tables</span><span class="o">.</span><span class="n">partitions</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="p">(</span><span class="n">part</span><span class="p">)</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="c"># process one beam at a time</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">end</span>
+<p>Each partition in a <a href="../../reference/data/#SpaceAltimetry.H5Tables.PartitionedH5Table"><code>PartitionedH5Table</code></a> corresponds to one track:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">using</span><span class="w"> </span><span class="n">DataFrames</span><span class="p">,</span><span class="w"> </span><span class="n">Tables</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">for</span><span class="w"> </span><span class="n">part</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">Tables</span><span class="o">.</span><span class="n">partitions</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="p">(</span><span class="n">part</span><span class="p">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="c"># process one track at a time</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">end</span>
 </code></pre></div>
 
 

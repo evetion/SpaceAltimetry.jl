@@ -322,7 +322,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -799,7 +799,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -908,7 +908,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -924,7 +924,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1969,7 +1969,7 @@ package if you use it in production.
 <p><a id='Photon-Quality'></a></p>
 <p><a id='Photon-Quality-1'></a></p>
 <h2 id="photon-quality">Photon Quality<a class="headerlink" href="#photon-quality" title="Permanent link">&para;</a></h2>
-<p>The <code>:quality</code> column holds the <code>quality_ph</code> label of each photon, and <a href="../../../reference/api/#SpaceAltimetry.ICESat2.Quality"><code>ICESat2.Quality</code></a> keeps the <code>nominal</code> photons. Version 7 added labels for photons in nearly (<code>tx_part_sat</code>) or fully (<code>tx_full_sat</code>) saturated pulses. Version 6 has no saturation flag, so there these photons are <code>nominal</code>. So on version 7, <code>ICESat2.Quality</code> also drops the photons in saturated pulses. To keep them:</p>
+<p>The <code>:quality</code> column holds the <code>quality_ph</code> label of each photon, and <a href="../../../reference/api/#SpaceAltimetry.ICESat2.Quality"><code>ICESat2.Quality</code></a> keeps the <code>nominal</code> photons. Version 7 added labels for photons in nearly (<code>tx_part_sat</code>) or fully (<code>tx_full_sat</code>) saturated pulses. Version 6 has no saturation flag, so there these photons are <code>nominal</code>. So on version 7, <a href="../../../reference/api/#SpaceAltimetry.ICESat2.Quality"><code>ICESat2.Quality</code></a> also drops the photons in saturated pulses. To keep them:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="p">(</span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">))</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">filter!</span><span class="p">(</span><span class="ss">:quality</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">in</span><span class="p">((</span><span class="s">"nominal"</span><span class="p">,</span><span class="w"> </span><span class="s">"tx_part_sat"</span><span class="p">,</span><span class="w"> </span><span class="s">"tx_full_sat"</span><span class="p">)),</span><span class="w"> </span><span class="n">df</span><span class="p">)</span>
 </code></pre></div>

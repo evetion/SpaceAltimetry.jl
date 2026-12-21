@@ -324,7 +324,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -771,6 +771,17 @@ package if you use it in production.
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Credentials
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#quick-download" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -782,10 +793,10 @@ package if you use it in production.
 </li>
       
         <li class="md-nav__item">
-  <a href="#batch-downloads-with-aria2c" class="md-nav__link">
+  <a href="#search-by-date" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Batch downloads with aria2c
+        Search by date
       
     </span>
   </a>
@@ -793,10 +804,10 @@ package if you use it in production.
 </li>
       
         <li class="md-nav__item">
-  <a href="#credentials" class="md-nav__link">
+  <a href="#batch-downloads-with-aria2c" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Credentials
+        Batch downloads with aria2c
       
     </span>
   </a>
@@ -926,7 +937,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -1035,7 +1046,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -1051,7 +1062,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1889,66 +1900,84 @@ package if you use it in production.
 <p><a id='Downloading'></a></p>
 <p><a id='Downloading-1'></a></p>
 <h1 id="downloading">Downloading<a class="headerlink" href="#downloading" title="Permanent link">&para;</a></h1>
+<p><a id='Credentials'></a></p>
+<p><a id='Credentials-1'></a></p>
+<h2 id="credentials">Credentials<a class="headerlink" href="#credentials" title="Permanent link">&para;</a></h2>
+<p>You need a free NASA Earthdata Login account to download data. You can search without an account.</p>
+<ol>
+<li>Go to <a href="https://urs.earthdata.nasa.gov">urs.earthdata.nasa.gov</a> and select Register to create an account.</li>
+<li>
+<p>In Julia, save your username and password:</p>
+<p><code>julia  using SpaceAltimetry  netrc!("your_username", "your_password")</code></p>
+</li>
+</ol>
+<p><a href="../../reference/utilities/#SpaceAltimetry.netrc!-Tuple{Any, Any}"><code>netrc!</code></a> writes this line to the file <code>.netrc</code> in your home folder. On Windows, an existing <code>_netrc</code> file is used when there is no <code>.netrc</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>machine urs.earthdata.nasa.gov login your_username password your_password
+</code></pre></div>
+<p><a href="../../reference/granules/#SpaceAltimetry.download!"><code>download!</code></a> and <a href="../../reference/granules/#SpaceAltimetry.sync"><code>sync</code></a> read your username and password from this file. The file holds your password as plain text, so <code>netrc!</code> makes the file readable only by you, the same as <code>chmod 600 ~/.netrc</code>. If you make a mistake, run <code>netrc!</code> again. It replaces the entry for <code>urs.earthdata.nasa.gov</code> and keeps the other lines of the file. A <code>.netrc</code> file cannot hold a password with spaces, so <code>netrc!</code> gives an error for one.</p>
 <p><a id='Quick-download'></a></p>
 <p><a id='Quick-download-1'></a></p>
 <h2 id="quick-download">Quick download<a class="headerlink" href="#quick-download" title="Permanent link">&para;</a></h2>
 <p>For a single granule, <code>download!</code> fetches from the URL and stores locally:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">vietnam</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Extent</span><span class="p">(</span><span class="n">X</span><span class="o">=</span><span class="p">(</span><span class="mf">102.0</span><span class="p">,</span><span class="w"> </span><span class="mf">107.0</span><span class="p">),</span><span class="w"> </span><span class="n">Y</span><span class="o">=</span><span class="p">(</span><span class="mf">8.0</span><span class="p">,</span><span class="w"> </span><span class="mf">12.0</span><span class="p">))</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL08</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">download!</span><span class="p">(</span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="s">"data/"</span><span class="p">)</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">g</span><span class="o">.</span><span class="n">url</span><span class="w">  </span><span class="c"># now points to "data/ATL08_..."</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">vietnam</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Extent</span><span class="p">(</span><span class="n">X</span><span class="o">=</span><span class="p">(</span><span class="mf">102.0</span><span class="p">,</span><span class="w"> </span><span class="mf">107.0</span><span class="p">),</span><span class="w"> </span><span class="n">Y</span><span class="o">=</span><span class="p">(</span><span class="mf">8.0</span><span class="p">,</span><span class="w"> </span><span class="mf">12.0</span><span class="p">))</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL08</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">download!</span><span class="p">(</span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="s">"data/"</span><span class="p">)</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">g</span><span class="o">.</span><span class="n">url</span><span class="w">  </span><span class="c"># now points to "data/ATL08_..."</span>
 </code></pre></div>
+<p><a id='Search-by-date'></a></p>
+<p><a id='Search-by-date-1'></a></p>
+<h2 id="search-by-date">Search by date<a class="headerlink" href="#search-by-date" title="Permanent link">&para;</a></h2>
+<p><a href="../../reference/search/#SpaceAltimetry.search"><code>search</code></a> returns the granules of the whole mission. Use <code>after</code> and <code>before</code> to get only the granules of a period:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">using</span><span class="w"> </span><span class="n">Dates</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">gs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL08</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">,</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="n">after</span><span class="o">=</span><span class="n">DateTime</span><span class="p">(</span><span class="mi">2020</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">before</span><span class="o">=</span><span class="n">DateTime</span><span class="p">(</span><span class="mi">2021</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+</code></pre></div>
+<p>For ICESat-2 and GEDI, <code>info(g).date</code> gives the start time of granule <code>g</code>. After you read a granule, the <code>datetime</code> column gives the time of each measurement. See <a href="../tracks/">Track filtering</a> for what a granule holds.</p>
 <p><a id='Batch-downloads-with-aria2c'></a></p>
 <p><a id='Batch-downloads-with-aria2c-1'></a></p>
 <h2 id="batch-downloads-with-aria2c">Batch downloads with aria2c<a class="headerlink" href="#batch-downloads-with-aria2c" title="Permanent link">&para;</a></h2>
 <p>When downloading multiple granules, SpaceAltimetry automatically uses <a href="https://aria2.github.io/">aria2c</a> for parallel, resumable downloads:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">granules</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL08</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">download!</span><span class="p">(</span><span class="n">granules</span><span class="p">,</span><span class="w"> </span><span class="s">"data/"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">granules</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL08</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">download!</span><span class="p">(</span><span class="n">granules</span><span class="p">,</span><span class="w"> </span><span class="s">"data/"</span><span class="p">)</span>
 </code></pre></div>
 <p>This writes a temporary URL list and calls <code>aria2c -c</code> (continue/resume). No manual setup needed — aria2c is bundled via <code>Aria2_jll</code>.</p>
-<p><a id='Credentials'></a></p>
-<p><a id='Credentials-1'></a></p>
-<h2 id="credentials">Credentials<a class="headerlink" href="#credentials" title="Permanent link">&para;</a></h2>
-<p>NASA Earthdata requires authentication. Set up once:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">netrc!</span><span class="p">(</span><span class="s">"your_username"</span><span class="p">,</span><span class="w"> </span><span class="s">"your_password"</span><span class="p">)</span>
-</code></pre></div>
-<p>This writes to <code>~/.netrc</code> (or <code>~/_netrc</code> on Windows).</p>
 <p><a id='Exporting-URL-lists'></a></p>
 <p><a id='Exporting-URL-lists-1'></a></p>
 <h2 id="exporting-url-lists">Exporting URL lists<a class="headerlink" href="#exporting-url-lists" title="Permanent link">&para;</a></h2>
-<p>If you prefer to download externally (e.g., with wget or a download manager):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">granules</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL08</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">write_urls</span><span class="p">(</span><span class="s">"urls.txt"</span><span class="p">,</span><span class="w"> </span><span class="n">granules</span><span class="p">)</span>
+<p>If you prefer to download externally (e.g., with wget or a download manager), write the URLs to a file with <a href="../../reference/utilities/#SpaceAltimetry.write_urls"><code>write_urls</code></a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">granules</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL08</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">SpaceAltimetry</span><span class="o">.</span><span class="n">write_urls</span><span class="p">(</span><span class="s">"urls.txt"</span><span class="p">,</span><span class="w"> </span><span class="n">granules</span><span class="p">)</span>
 </code></pre></div>
 <p>Then use any tool:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>aria2c<span class="w"> </span>-c<span class="w"> </span>-i<span class="w"> </span>urls.txt<span class="w"> </span>-d<span class="w"> </span>data/
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>aria2c<span class="w"> </span>-c<span class="w"> </span>-i<span class="w"> </span>urls.txt<span class="w"> </span>-d<span class="w"> </span>data/
 </code></pre></div>
 <p><a id='Loading-local-granules'></a></p>
 <p><a id='Loading-local-granules-1'></a></p>
 <h2 id="loading-local-granules">Loading local granules<a class="headerlink" href="#loading-local-granules" title="Permanent link">&para;</a></h2>
 <p>Once downloaded, load from disk:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c"># Single file — auto-detects mission and product from filename</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">"data/ATL08_20201121151145_08920913_007_01.h5"</span><span class="p">)</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c"># All .h5 files in a folder</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">gs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granules</span><span class="p">(</span><span class="s">"data/"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c"># Single file — auto-detects mission and product from filename</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">"data/ATL08_20201121151145_08920913_007_01.h5"</span><span class="p">)</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c"># All .h5 files in a folder</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">gs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granules</span><span class="p">(</span><span class="s">"data/"</span><span class="p">)</span>
 </code></pre></div>
 <p>Files with <code>.aria2</code> suffixes (incomplete downloads) are automatically skipped.</p>
 <p><a id='Syncing-a-folder'></a></p>
 <p><a id='Syncing-a-folder-1'></a></p>
 <h2 id="syncing-a-folder">Syncing a folder<a class="headerlink" href="#syncing-a-folder" title="Permanent link">&para;</a></h2>
 <p><code>sync</code> checks what you already have and downloads only new granules:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c"># Sync all products found in folder (downloads newer granules)</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">sync</span><span class="p">(</span><span class="s">"data/"</span><span class="p">)</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c"># Sync a specific product</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">sync</span><span class="p">(</span><span class="ss">:ATL08</span><span class="p">,</span><span class="w"> </span><span class="s">"data/"</span><span class="p">)</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c"># Restrict sync to an extent</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">sync</span><span class="p">(</span><span class="s">"data/"</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c"># Sync all products found in folder (downloads newer granules)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">sync</span><span class="p">(</span><span class="s">"data/"</span><span class="p">)</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c"># Sync a specific product</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">sync</span><span class="p">(</span><span class="ss">:ATL08</span><span class="p">,</span><span class="w"> </span><span class="s">"data/"</span><span class="p">)</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c"># Restrict sync to an extent</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">sync</span><span class="p">(</span><span class="s">"data/"</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)</span>
 </code></pre></div>
 <p>How it works:</p>
 <ol>
@@ -1958,23 +1987,23 @@ package if you use it in production.
 <li>Downloads only the new ones</li>
 </ol>
 <p>To force a full re-check (not just newer):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">sync</span><span class="p">(</span><span class="s">"data/"</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">)</span><span class="w">  </span><span class="c"># all=true</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">sync</span><span class="p">(</span><span class="s">"data/"</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">)</span><span class="w">  </span><span class="c"># all=true</span>
 </code></pre></div>
 <p><a id='Incremental-update-pattern'></a></p>
 <p><a id='Incremental-update-pattern-1'></a></p>
 <h2 id="incremental-update-pattern">Incremental update pattern<a class="headerlink" href="#incremental-update-pattern" title="Permanent link">&para;</a></h2>
 <p>A common workflow for keeping a local mirror up to date:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">folder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"/data/icesat2/atl08/"</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">vietnam</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Extent</span><span class="p">(</span><span class="n">X</span><span class="o">=</span><span class="p">(</span><span class="mf">102.0</span><span class="p">,</span><span class="w"> </span><span class="mf">107.0</span><span class="p">),</span><span class="w"> </span><span class="n">Y</span><span class="o">=</span><span class="p">(</span><span class="mf">8.0</span><span class="p">,</span><span class="w"> </span><span class="mf">12.0</span><span class="p">))</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="c"># First time: search and download everything</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">granules</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL08</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)</span>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">download!</span><span class="p">(</span><span class="n">granules</span><span class="p">,</span><span class="w"> </span><span class="n">folder</span><span class="p">)</span>
-<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
-<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c"># Later: just sync — only fetches what's new</span>
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="n">sync</span><span class="p">(</span><span class="n">folder</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">folder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"/data/icesat2/atl08/"</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">vietnam</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Extent</span><span class="p">(</span><span class="n">X</span><span class="o">=</span><span class="p">(</span><span class="mf">102.0</span><span class="p">,</span><span class="w"> </span><span class="mf">107.0</span><span class="p">),</span><span class="w"> </span><span class="n">Y</span><span class="o">=</span><span class="p">(</span><span class="mf">8.0</span><span class="p">,</span><span class="w"> </span><span class="mf">12.0</span><span class="p">))</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="c"># First time: search and download everything</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">granules</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL08</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="n">download!</span><span class="p">(</span><span class="n">granules</span><span class="p">,</span><span class="w"> </span><span class="n">folder</span><span class="p">)</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="c"># Later: just sync — only fetches what's new</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="n">sync</span><span class="p">(</span><span class="n">folder</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">vietnam</span><span class="p">)</span>
 </code></pre></div>
 
 

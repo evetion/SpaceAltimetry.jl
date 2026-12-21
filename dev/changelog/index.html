@@ -320,7 +320,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -797,7 +797,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -906,7 +906,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -922,7 +922,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -2172,6 +2172,8 @@ package if you use it in production.
 <li><code>gedi_l2a_canopy_variables(; version)</code> takes the product version, as in <code>gedi_l2a_canopy_variables(version = 3)</code>, or a granule (<code>gedi_l2a_canopy_variables(g)</code>) for its version, to pick the right quality flag.</li>
 <li><code>gedi_version</code>, <code>gedi_algorithms</code> and <code>gedi_quality_path</code> describe the layout of a GEDI granule. <code>gedi_quality_path</code> also takes a product version.</li>
 <li><code>footprint(g)</code> returns the footprint of a granule as a <code>GeoInterface.MultiPolygon</code> of <code>[lon, lat]</code> points (EPSG:4326), or <code>nothing</code> if the granule has none. For a granule from <code>search</code>, these are the polygons of CMR in <code>g.polygons</code>, which keeps the <code>[lat, lon]</code> order of CMR (#118). For a local ICESat-2 granule, where <code>g.polygons</code> is empty, it reads the bounding polygons in <code>orbit_info</code> of the file. GEDI and ICESat files have no footprint, so for these it returns the bounding box (<code>GeoInterface.extent(g)</code>) as a polygon, with a warning (#120).</li>
+<li><code>ToLongitude180()</code> shifts longitudes from 0°–360° to −180°–180°, as an operation (<code>table(g) |&gt; ToLongitude180()</code>) or as the transform of a <code>Variable</code>. ICESat files store longitude from 0° to 360°, and <code>table(g)</code> gives it as stored, while <code>points(g)</code> shifted it. Shift it before <code>InExtent</code> with negative longitudes.</li>
+<li><code>table(g; attributes)</code> takes the attributes to read as columns, as <code>variables</code> does for the datasets. The default is <code>default_attributes(g)</code>. The group of an attribute is relative to the track group, like a variable path, and a group that starts with <code>/</code> is used as written.</li>
 <li><code>Extent</code> is re-exported, so <code>search(...; extent = Extent(...))</code> works without adding Extents.jl (#117).</li>
 <li><code>Variable</code>, <code>Attribute</code> and the transforms <code>ToDateTime</code>, <code>ToDateTimeConst</code>, <code>ToBool</code>, <code>InvertBool</code>, <code>SliceRow</code> and <code>ExpandDims</code> are exported, and have docstrings (#121).</li>
 </ul>
@@ -2200,6 +2202,13 @@ package if you use it in production.
 <li><code>table(g)</code> ignored the transforms of <code>default_attributes</code>, and read the attributes of the first track for all tracks, so <code>strong_beam</code> and <code>detector_id</code> were the same for every beam. The <code>strong_beam</code> column is now a <code>Bool</code> and the ICESat-2 <code>detector_id</code> column an <code>Int8</code>, as documented and as <code>points</code> returns them, not the <code>String</code> of the HDF5 attribute.</li>
 <li><code>search(:GEDI, ...; id = ...)</code> found no version 3 granules, because CMR keeps the <code>.h5</code> extension in version 3 producer ids.</li>
 <li><code>points(g::GEDI_Granule; filtered = true)</code> ignored <code>rx_algrunflag</code>, and could keep shots whose selected algorithm it did not read.</li>
+<li><code>netrc!</code> replaces an existing entry for <code>urs.earthdata.nasa.gov</code>, so you can run it again to correct a username or password. Before, it added a second entry, and the old entry stayed in the file. <code>netrc!</code> now makes the file readable only by you (permissions <code>600</code>), keeps comments, and gives an <code>ArgumentError</code> for a username or password with whitespace. It uses <code>netrc!</code> of EarthData.jl, which is a new dependency.</li>
+<li><code>explore</code> says how to select a dataset when you press Enter without a selection.</li>
+<li><code>explore</code> left the file it opened open when you cancelled with Ctrl-C or when the selection failed. It now closes the file.</li>
+<li><code>H5Table</code> failed on an attribute without a group, such as <code>Attribute(name, attribute)</code> or <code>name =&gt; "/attribute"</code>. It now reads such an attribute from the root group.</li>
+<li><code>classify</code> for ATL03 failed when the ATL08 granule had no signal photon classification for a track. It now leaves out those tracks, with a warning. Spatial subsets from NASA Harmony, with <code>_subsetted</code> in the file name, work with <code>granule</code>, <code>info</code> and <code>classify</code>.</li>
+<li><code>explore("file.h5")</code> failed with a <code>MethodError</code> after <code>using SpaceAltimetry</code>, because SpaceAltimetry defined its own <code>explore</code> for granules instead of adding methods to the <code>explore</code> of <code>H5Tables</code>.</li>
+<li>The docs explain how to create a NASA Earthdata account, what granules and tracks are, how to search by date, the canopy height variants, and the operations. The mission pages give the data period and the latitudes of each mission. The "Topics" section is now called "Background". The guides link to the docstrings in the reference, which now also covers <code>Operation</code>, <code>Filter</code>, <code>Transform</code>, <code>filter</code>/<code>map</code> on tables, <code>H5Table</code>, <code>PartitionedH5Table</code>, <code>default_variables</code>, <code>default_tracks</code> and <code>default_attributes</code>.</li>
 </ul>
 <p><a id='v0.5.1'></a></p>
 <p><a id='v0.5.1-1'></a></p>

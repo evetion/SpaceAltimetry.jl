@@ -322,7 +322,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -799,7 +799,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -908,7 +908,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -924,7 +924,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1288,6 +1288,17 @@ package if you use it in production.
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coverage
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#products" class="md-nav__link">
@@ -1824,9 +1835,43 @@ package if you use it in production.
 <p><a id='ICESat-2-1'></a></p>
 <h1 id="icesat-2">ICESat-2<a class="headerlink" href="#icesat-2" title="Permanent link">&para;</a></h1>
 <p>ICESat-2 is in a polar orbit to investigate ice sheets<sup id="fnref:markus"><a class="footnote-ref" href="#fn:markus">1</a></sup> using its Advanced Topographic Laser Altimeter System (ATLAS).</p>
-<p>We currently support the ATL03, ATL06, ATL08 and ATL12 data products, at version 7 (the default for <code>search</code>). Files of earlier versions, such as version 6, can also be read, and <code>table</code> gives the same columns for both. Some flags have new labels in version 7, such as the ATL03 photon quality (see <a href="../icesat2/ATL03/#photon-quality">ATL03</a>).</p>
+<p>We currently support the ATL03, ATL06, ATL08 and ATL12 data products, at version 7 (the default for <a href="../../reference/search/#SpaceAltimetry.search"><code>search</code></a>). Files of earlier versions, such as version 6, can also be read, and <a href="../../reference/data/#SpaceAltimetry.table"><code>table</code></a> gives the same columns for both. Some flags have new labels in version 7, such as the ATL03 photon quality (see <a href="../icesat2/ATL03/#photon-quality">ATL03</a>).</p>
 <p>See their <a href="https://icesat-2.gsfc.nasa.gov">website</a>.</p>
-<p>Use <a href="../../reference/api/#SpaceAltimetry.ICESat2.Quality"><code>ICESat2.Quality</code></a> with <code>filter</code> or in an operation pipeline to retain the quality subset defined by ATL03, ATL06, or ATL08.</p>
+<p>Use <a href="../../reference/api/#SpaceAltimetry.ICESat2.Quality"><code>ICESat2.Quality</code></a> with <a href="../../reference/api/#Base.filter-Tuple{Filter, Union{DataFrames.DataFrame, SpaceAltimetry.H5Tables.PartitionedH5Table, SpaceAltimetry.AbstractTable, SpaceAltimetry.H5Tables.H5Table}}"><code>filter</code></a> or in an operation pipeline to retain the quality subset defined by ATL03, ATL06, or ATL08.</p>
+<p><a id='Coverage'></a></p>
+<p><a id='Coverage-1'></a></p>
+<h2 id="coverage">Coverage<a class="headerlink" href="#coverage" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Data period</td>
+<td style="text-align: left;">14 October 2018 to now<sup id="fnref:nsidc"><a class="footnote-ref" href="#fn:nsidc">2</a></sup></td>
+</tr>
+<tr>
+<td style="text-align: left;">Latitudes</td>
+<td style="text-align: left;">88° S to 88° N<sup id="fnref2:nsidc"><a class="footnote-ref" href="#fn:nsidc">2</a></sup></td>
+</tr>
+<tr>
+<td style="text-align: left;">Repeat</td>
+<td style="text-align: left;">The same tracks every 91 days, with offsets to improve ground coverage</td>
+</tr>
+</tbody>
+</table>
+<p>To see when ICESat-2 measured your area, search for the granules:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">area</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Extent</span><span class="p">(</span><span class="n">X</span><span class="o">=</span><span class="p">(</span><span class="mf">6.6</span><span class="p">,</span><span class="w"> </span><span class="mf">7.1</span><span class="p">),</span><span class="w"> </span><span class="n">Y</span><span class="o">=</span><span class="p">(</span><span class="mf">45.7</span><span class="p">,</span><span class="w"> </span><span class="mf">46.0</span><span class="p">))</span><span class="w">  </span><span class="c"># Mont Blanc massif</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">gs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">search</span><span class="p">(</span><span class="ss">:ICESat2</span><span class="p">,</span><span class="w"> </span><span class="ss">:ATL06</span><span class="p">;</span><span class="w"> </span><span class="n">extent</span><span class="o">=</span><span class="n">area</span><span class="p">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">length</span><span class="p">(</span><span class="n">gs</span><span class="p">)</span><span class="w">                       </span><span class="c"># number of granules over the area</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">extrema</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">info</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="o">.</span><span class="n">date</span><span class="p">,</span><span class="w"> </span><span class="n">gs</span><span class="p">)</span><span class="w">   </span><span class="c"># first and last date</span>
+</code></pre></div>
+<p><code>search</code> uses a coarse footprint of each granule, so some granules have no data in a small area. See <a href="../search/#remote-search-nasa-cmr">Remote Search</a>.</p>
 <p><a id='Products'></a></p>
 <p><a id='Products-1'></a></p>
 <h2 id="products">Products<a class="headerlink" href="#products" title="Permanent link">&para;</a></h2>
@@ -1841,6 +1886,9 @@ package if you use it in production.
 <ol>
 <li id="fn:markus">
 <p>Markus, Thorsten, Tom Neumann, Anthony Martino, Waleed Abdalati, Kelly Brunt, Beata Csatho, Sinead Farrell, et al. 2017. "The Ice, Cloud, and Land Elevation Satellite-2 (ICESat-2): Science Requirements, Concept, and Implementation." Remote Sensing of Environment 190 (March): 260–73. https://doi.org/10/gg3f7c.&#160;<a class="footnote-backref" href="#fnref:markus" title="Jump back to footnote 1 in the text">&#8617;</a></p>
+</li>
+<li id="fn:nsidc">
+<p>NSIDC, <a href="https://nsidc.org/data/atl08/versions/7">ATLAS/ICESat-2 L3A Land and Vegetation Height, Version 7</a>.&#160;<a class="footnote-backref" href="#fnref:nsidc" title="Jump back to footnote 2 in the text">&#8617;</a><a class="footnote-backref" href="#fnref2:nsidc" title="Jump back to footnote 2 in the text">&#8617;</a></p>
 </li>
 </ol>
 </div>

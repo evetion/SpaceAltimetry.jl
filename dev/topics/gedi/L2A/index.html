@@ -322,7 +322,7 @@ package if you use it in production.
           
   
   
-  Topics
+  Background
 
         </a>
       </li>
@@ -799,7 +799,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Chaining operations
+    Operations
   
 
     
@@ -908,7 +908,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Topics
+    Background
   
 
     
@@ -924,7 +924,7 @@ package if you use it in production.
             <span class="md-nav__icon md-icon"></span>
             
   
-    Topics
+    Background
   
 
           </label>
@@ -1992,7 +1992,7 @@ package if you use it in production.
 <p><a id='Canopy-Heights'></a></p>
 <p><a id='Canopy-Heights-1'></a></p>
 <h2 id="canopy-heights">Canopy Heights<a class="headerlink" href="#canopy-heights" title="Permanent link">&para;</a></h2>
-<p>Use <code>gedi_l2a_canopy_variables</code> to read highest return instead of lowest mode:</p>
+<p>Use <a href="../../../reference/data/#SpaceAltimetry.gedi_l2a_canopy_variables"><code>gedi_l2a_canopy_variables</code></a> to read highest return instead of lowest mode:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">;</span><span class="w"> </span><span class="n">variables</span><span class="o">=</span><span class="n">gedi_l2a_canopy_variables</span><span class="p">(</span><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">))</span><span class="w">  </span><span class="c"># g is a version 3 granule</span>
 </code></pre></div>
 <p>The <code>quality</code> flag differs per product version, so pass the version of the granule, here <code>version = 3</code>. To take the version from the granule itself, pass the granule: <code>gedi_l2a_canopy_variables(g)</code>.</p>
@@ -2041,7 +2041,7 @@ package if you use it in production.
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title"><code>selected_algorithm</code> in version 3</p>
-<p>In version 3 files, <code>selected_algorithm</code> keeps the version 2 <code>valid_range</code> of 1–6, but shots also use group 10. Because nodata masking honours <code>valid_range</code>, those shots read as <code>missing</code> when you add <code>selected_algorithm</code> as a column. <code>GEDI.Quality</code> uses <code>l2_algrunflag</code> instead, so it is not affected.</p>
+<p>In version 3 files, <code>selected_algorithm</code> keeps the version 2 <code>valid_range</code> of 1–6, but shots also use group 10. Because nodata masking honours <code>valid_range</code>, those shots read as <code>missing</code> when you add <code>selected_algorithm</code> as a column. <a href="../../../reference/api/#SpaceAltimetry.GEDI.Quality"><code>GEDI.Quality</code></a> uses <code>l2_algrunflag</code> instead, so it is not affected.</p>
 </div>
 
 
