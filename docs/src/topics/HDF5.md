@@ -8,23 +8,20 @@ SpaceAltimetry extends H5Table with product-specific schemas via multiple dispat
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────┐
-│  SpaceAltimetry                                             │
-│  table(g::Granule) / explore(g::Granule)                │
-│  ├── default_variables(g) → schema with transforms      │
-│  ├── default_tracks(g) → track names                    │
-│  └── PartitionedH5Table (one H5Table per track)         │
-├─────────────────────────────────────────────────────────┤
-│  H5Table module (generic)                               │
-│  ├── H5Table struct (lazy column access via Tables.jl)  │
-│  ├── Dimension resolution & flattening (inner/outer)    │
-│  ├── Nodata masking (_FillValue, valid_range → missing) │
-│  ├── Transform composition (mask ∘ transform)           │
-│  ├── Categorical encoding (flag_meanings)               │
-│  └── Interactive explorer (select from tree)            │
-└─────────────────────────────────────────────────────────┘
-```
+SpaceAltimetry builds on the generic `H5Tables` module:
+
+- SpaceAltimetry reads granules with `table(g)` and `explore(g)`:
+  - `default_variables(g)` gives the columns and their transforms.
+  - `default_tracks(g)` gives the names of the tracks.
+  - The result is a `PartitionedH5Table`, with one `H5Table` per track. ICESat
+    granules have no tracks, so for ICESat the result is one `H5Table`.
+- `H5Tables` reads any HDF5 file, without knowledge of the products:
+  - An `H5Table` reads a column only when you use it, through Tables.jl.
+  - It flattens datasets with more than one dimension to columns.
+  - It changes no-data values (`_FillValue`, `valid_range`) to `missing`.
+  - It applies the transform of a variable after the no-data mask.
+  - It reads flag datasets with `flag_meanings` as categorical columns.
+  - `explore` lets you select datasets from a tree in the terminal.
 
 ## Two Levels of API
 

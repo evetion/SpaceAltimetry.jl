@@ -222,7 +222,7 @@ that matches its purpose:
 
 - Tutorials (`docs/src/tutorial/`): a first walk through search, download and reading.
 - Guides (`docs/src/guides/`): how to do one task, such as downloading or selecting variables.
-- Background (`docs/src/topics/HDF5.md`, `granules.md`, `search.md`): how the package works.
+- Background (`docs/src/topics/granules.md`, `search.md`, `HDF5.md`): how the package works.
 - Mission pages (`docs/src/topics/<Mission>.md`) and product pages (`docs/src/topics/<mission>/`): what each mission and product holds.
 - Reference (`docs/src/reference/`): the docstrings.
 

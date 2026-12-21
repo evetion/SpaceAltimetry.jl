@@ -13,10 +13,8 @@ Mission-specific filters and transforms are available under the exported
 
 ## Coverage
 
-| | |
-|:--|:--|
-| Data period | 20 February 2003 to 11 October 2009, in measurement campaigns of about one month[^nsidc] |
-| Latitudes | 86° S to 86° N[^nsidc] |
+- Data period: 20 February 2003 to 11 October 2009, in measurement campaigns of about one month[^nsidc]
+- Latitudes: 86° S to 86° N[^nsidc]
 
 To see how many granules cover your area, search for them:
 

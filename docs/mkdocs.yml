@@ -25,11 +25,11 @@ nav:
       - "Selecting variables": "guides/variables.md"
       - "Operations": "guides/operations.md"
       - "Adding a product": "guides/new-schema.md"
-      - "Migration (points → table)": "guides/migration.md"
+      - "Migration to v0.5": "guides/migration.md"
   - Background:
-      - "HDF5": "topics/HDF5.md"
       - "Granules": "topics/granules.md"
       - "Search": "topics/search.md"
+      - "HDF5": "topics/HDF5.md"
   - ICESat:
       - "Overview": "topics/ICESat.md"
       - "GLAH06": "topics/icesat/GLAH06.md"

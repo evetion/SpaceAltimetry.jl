@@ -16,6 +16,7 @@ using CategoricalArrays
 using DataAPI
 using GeoFormatTypes
 using HDF5
+using Makie
 
 const rng = MersenneTwister(54321)
 const SL = SpaceAltimetry
@@ -79,4 +80,5 @@ empty_extent = convert(Extent, empty_bbox)
     end
     include("sl.jl")
     include("h5table.jl")
+    include("makie.jl")
 end

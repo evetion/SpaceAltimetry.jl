@@ -65,9 +65,28 @@ The table has no column with the name of the track. For ICESat-2, each track
 group has its name in the attribute `groundtrack_id`. Add this attribute to the
 default attributes:
 
-```julia
+```@example tracks
+using SpaceAltimetry, DataFrames, CairoMakie
+
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 attributes = push!(SpaceAltimetry.default_attributes(g), Attribute(:track, "groundtrack_id"))
 t = table(g; attributes)
+```
+
+This map shows the tracks of the granule in a small area. The two beams of a
+pair are close together, and the pairs are about 3.3 km apart:
+
+```@example tracks
+df = DataFrame(t)
+area = filter(row -> !ismissing(row.latitude) && -40.6 < row.latitude < -40.4, df)
+
+fig = Figure()
+ax = Axis(fig[1, 1]; xlabel="Longitude [°]", ylabel="Latitude [°]")
+for (key, rows) in pairs(groupby(area, :track))
+    scatter!(ax, rows.longitude, rows.latitude; markersize=6, label=key.track)
+end
+Legend(fig[1, 2], ax, "Track")
+fig
 ```
 
 GEDI has no such attribute. Its dataset `beam` gives the number of the beam
