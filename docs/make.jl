@@ -16,6 +16,7 @@ makedocs(;
     sitename = "SpaceAltimetry.jl",
     authors = "Maarten Pronk, Deltares",
     doctest = false,
+    checkdocs = :exports,
 )
 
 deploydocs(;

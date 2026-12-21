@@ -157,23 +157,21 @@ end
 """
     netrc!(username, password)
 
-Writes/updates a .netrc file for ICESat-2 and GEDI downloads. A .netrc is a plaintext
-file containing your username and password for NASA EarthData and DAACs, and can be automatically
-used by Julia using `Downloads` and tools like `wget`, `curl` among others.
-"""
-function netrc!(username, password)
-    if Sys.iswindows()
-        fn = joinpath(homedir(), "_netrc")
-    else
-        fn = joinpath(homedir(), ".netrc")
-    end
+Save your NASA Earthdata Login username and password in the `.netrc` file in your
+home folder. Downloads with `Downloads`, `aria2c`, `curl` and `wget` read your
+username and password from this file. On Windows, an existing `_netrc` is used
+when there is no `.netrc`, as libcurl does.
 
-    open(fn, "a") do f
-        write(f, "\n")
-        write(f, "machine urs.earthdata.nasa.gov login $username password $(password)\n")
-    end
-    fn
-end
+If the file already has an entry for `urs.earthdata.nasa.gov`, `netrc!` replaces it,
+so you can run it again to correct your username or password. Other entries and
+comments stay. A username or password with whitespace raises an `ArgumentError`,
+because a `.netrc` file cannot hold it.
+
+The file holds your password as plain text, so `netrc!` makes it readable and
+writable only by you (permissions `600`). Returns the path of the file. This calls
+`EarthData.netrc!` of EarthData.jl.
+"""
+netrc!(username, password) = EarthData.netrc!(username, password)
 
 function filter_rgt(granules::Vector{<:Granule}, rgt::Int, cycle::Int)
     results = Vector{Granule}()

@@ -1,4 +1,4 @@
-# GLAH06 — Land Ice Elevation
+# GLAH06 — Global Elevation
 
 Version 34 — [User Guide](https://nsidc.org/sites/nsidc.org/files/MULTI-GLAH01-V033-V034-UserGuide.pdf) · [ATBD](https://eospso.nasa.gov/sites/default/files/atbd/ATBD-GLAS-02.pdf)
 
@@ -50,6 +50,18 @@ df = DataFrame(t)
 ```@example glah06
 g = dummy(ICESat_Granule{:GLAH06}) # hide
 vars_table(SpaceAltimetry.default_variables(g)) # hide
+```
+
+The file stores `longitude` from 0° to 360°, and `table` gives it as stored. The
+other missions and `Extent` use −180° to 180°. To shift the longitudes, for
+example before [`InExtent`](@ref) with negative longitudes, use
+[`ToLongitude180`](@ref) as an operation, or as the transform of your own
+`longitude` variable:
+
+```julia
+df = table(g) |> ToLongitude180() |> DataFrame
+
+lon = Variable(:longitude, "Data_40HZ/Geolocation/d_lon", Float64, ToLongitude180())
 ```
 
 ## Coordinate System

@@ -63,7 +63,7 @@ SpaceAltimetry.default_tracks(g)
 
 ## Canopy Heights
 
-Use `gedi_l2a_canopy_variables` to read highest return instead of lowest mode:
+Use [`gedi_l2a_canopy_variables`](@ref SpaceAltimetry.gedi_l2a_canopy_variables) to read highest return instead of lowest mode:
 
 ```julia
 t = table(g; variables=gedi_l2a_canopy_variables(version = 3))  # g is a version 3 granule
@@ -110,4 +110,4 @@ gs2 = search(:GEDI, :GEDI02_A; version = 2, extent = extent)  # version 2
     In version 3 files, `selected_algorithm` keeps the version 2 `valid_range` of
     1–6, but shots also use group 10. Because nodata masking honours `valid_range`,
     those shots read as `missing` when you add `selected_algorithm` as a column.
-    `GEDI.Quality` uses `l2_algrunflag` instead, so it is not affected.
+    [`GEDI.Quality`](@ref) uses `l2_algrunflag` instead, so it is not affected.

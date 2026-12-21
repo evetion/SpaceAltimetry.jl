@@ -105,9 +105,9 @@ Add to `docs/mkdocs.yml` under the ICESat-2 section:
 
 Adding a product requires only:
 
-1. A `default_variables` method (required)
-2. A `default_attributes` method (optional but recommended)
+1. A [`default_variables`](@ref SpaceAltimetry.default_variables) method (required)
+2. A [`default_attributes`](@ref SpaceAltimetry.default_attributes) method (optional but recommended)
 3. An `include` in the parent module file
 
 Everything else — track replication, nodata handling, dimension flattening,
-the `explore()` interface — comes for free from H5Table.
+the [`explore()`](@ref explore) interface — comes for free from H5Table.

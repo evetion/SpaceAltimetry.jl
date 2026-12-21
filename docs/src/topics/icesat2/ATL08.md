@@ -53,7 +53,7 @@ vars_table(SpaceAltimetry.default_variables(g); attrs=SpaceAltimetry.default_att
 
 ## Canopy Heights
 
-Use `atl08_canopy_variables()` to read canopy height instead of terrain:
+Use [`atl08_canopy_variables()`](@ref SpaceAltimetry.atl08_canopy_variables) to read canopy height instead of terrain:
 
 ```julia
 t = table(g; variables=SpaceAltimetry.atl08_canopy_variables())

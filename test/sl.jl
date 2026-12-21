@@ -1,3 +1,60 @@
+function write_atl03_spatial_subset(source, target, tracks, segment_limits)
+    h5open(source, "r") do input
+        h5open(target, "w") do output
+            ancillary = create_group(output, "ancillary_data")
+            write(ancillary, "atlas_sdp_gps_epoch", read(input, "ancillary_data/atlas_sdp_gps_epoch"))
+
+            for track in tracks
+                input_track = input[track]
+                segment_ids = read(input, "$track/geolocation/segment_id")
+                segment_counts = read(input, "$track/geolocation/segment_ph_cnt")
+                segment_indices = findall(id -> segment_limits[1] <= id <= segment_limits[2], segment_ids)
+                segment_range = first(segment_indices):last(segment_indices)
+                photon_start = Int(sum(segment_counts[1:first(segment_range)-1])) + 1
+                photon_stop = Int(sum(segment_counts[1:last(segment_range)]))
+                photon_range = photon_start:photon_stop
+
+                output_track = create_group(output, track)
+                write_attribute(output_track, "atlas_spot_number", read_attribute(input_track, "atlas_spot_number"))
+                write_attribute(output_track, "atlas_beam_type", read_attribute(input_track, "atlas_beam_type"))
+
+                heights = create_group(output_track, "heights")
+                for name in ("lon_ph", "lat_ph", "h_ph", "delta_time", "quality_ph")
+                    write(heights, name, input["$track/heights/$name"][photon_range])
+                end
+                write(heights, "signal_conf_ph", input["$track/heights/signal_conf_ph"][:, photon_range])
+
+                geolocation = create_group(output_track, "geolocation")
+                for name in ("segment_id", "segment_ph_cnt", "solar_elevation", "sigma_h")
+                    write(geolocation, name, input["$track/geolocation/$name"][segment_range])
+                end
+
+                geophys_corr = create_group(output_track, "geophys_corr")
+                write(geophys_corr, "dem_h", input["$track/geophys_corr/dem_h"][segment_range])
+            end
+        end
+    end
+end
+
+function write_atl08_spatial_subset(source, target, tracks, mapped_track, segment_limits)
+    h5open(source, "r") do input
+        h5open(target, "w") do output
+            for track in tracks
+                output_track = create_group(output, track)
+                track == mapped_track || continue
+
+                segment_ids = read(input, "$track/signal_photons/ph_segment_id")
+                mapping_indices = findall(id -> segment_limits[1] <= id <= segment_limits[2], segment_ids)
+                mapping_range = first(mapping_indices):last(mapping_indices)
+                signal_photons = create_group(output_track, "signal_photons")
+                for name in ("classed_pc_flag", "classed_pc_indx", "ph_segment_id")
+                    write(signal_photons, name, input["$track/signal_photons/$name"][mapping_range])
+                end
+            end
+        end
+    end
+end
+
 @testset "doctests" begin
     DocMeta.setdocmeta!(
         SpaceAltimetry,
@@ -222,6 +279,50 @@ end
     @test df.classification isa CategoricalVector{String,Int8}
     SL.materialize!(df)
     @test df.classification isa Vector{String}
+
+    mktempdir() do dir
+        atl03_subset = joinpath(dir, replace(basename(ATL03_fn), ".h5" => "_subsetted.h5"))
+        atl08_subset = joinpath(dir, replace(basename(ATL08_fn), ".h5" => "_subsetted.h5"))
+        tracks = ("gt1r", "gt2r", "gt3r")
+        mapped_track = "gt3r"
+        segment_limits = h5open(ATL03_fn, "r") do atl03
+            h5open(ATL08_fn, "r") do atl08
+                common_segments = intersect(
+                    read(atl03, "gt1r/geolocation/segment_id"),
+                    read(atl03, "gt2r/geolocation/segment_id"),
+                    read(atl03, "gt3r/geolocation/segment_id"),
+                    read(atl08, "$mapped_track/signal_photons/ph_segment_id"),
+                )
+                first_segment = common_segments[cld(length(common_segments), 2)]
+                (first_segment, first_segment + 20)
+            end
+        end
+
+        write_atl03_spatial_subset(ATL03_fn, atl03_subset, tracks, segment_limits)
+        write_atl08_spatial_subset(ATL08_fn, atl08_subset, tracks, mapped_track, segment_limits)
+
+        subset = SL.granule(atl03_subset)
+        @test SL.info(subset) == SL.info(g)
+        source_length = h5open(ATL03_fn, "r") do file
+            length(file["$mapped_track/heights/lon_ph"])
+        end
+        subset_length = h5open(atl03_subset, "r") do file
+            length(file["$mapped_track/heights/lon_ph"])
+        end
+        mapping_length = h5open(atl08_subset, "r") do file
+            length(file["$mapped_track/signal_photons/ph_segment_id"])
+        end
+        @test mapping_length < subset_length < source_length
+
+        full_track = only(SL.classify(g, g8; tracks = (mapped_track,)))
+        expected_mask = segment_limits[1] .<= full_track.segment .<= segment_limits[2]
+        expected_classification = full_track.classification[expected_mask]
+
+        classified = @test_logs (:warn, r"gt1r, gt2r") SL.classify(subset; tracks)
+        @test length(classified) == 1
+        @test only(classified).track[1] == mapped_track
+        @test only(classified).classification == expected_classification
+    end
 
     points = SL.points(g)
     epoints = SL.points(g, ; bbox = empty_extent)
@@ -749,6 +850,43 @@ end
     @test_throws "Granule must be a .h5 file" SL.granule("foo.txt")
     @test_throws "Unknown granule." SL.granule("foo.h5")
 
+    # netrc! writes to a temporary home folder here, never to the real ~/.netrc
+    mktempdir() do home
+        withenv("HOME" => home, "USERPROFILE" => home) do
+            @test homedir() == home
+            fn = SL.netrc!("user", "secret")
+            @test dirname(fn) == home
+            @test readlines(fn) == ["machine urs.earthdata.nasa.gov login user password secret"]
+            Sys.iswindows() || @test filemode(fn) & 0o777 == 0o600
+
+            # A second call replaces the Earthdata entry, also when it spans several
+            # lines, and keeps the other entries and comments
+            write(fn, """
+                # my machines
+                machine example.com login a password b
+                machine urs.earthdata.nasa.gov
+                    login user
+                    password typo
+                machine other.org login c password d
+
+                """)
+            Sys.iswindows() || chmod(fn, 0o644)
+            SL.netrc!("user", "fixed")
+            @test readlines(fn) == [
+                "# my machines",
+                "machine example.com login a password b",
+                "machine other.org login c password d",
+                "machine urs.earthdata.nasa.gov login user password fixed",
+            ]
+            Sys.iswindows() || @test filemode(fn) & 0o777 == 0o600
+            SL.netrc!("user", "fixed")
+            @test count(contains("urs.earthdata.nasa.gov"), readlines(fn)) == 1
+
+            # A .netrc file cannot hold whitespace in a password
+            @test_throws ArgumentError SL.netrc!("user", "with space")
+        end
+    end
+
     gs = SL.granules("data")
 
     # instantiate matches local files
@@ -978,4 +1116,113 @@ end
     @test SL._fix_gedi_id("a", 3) == "a.h5"
     @test SL._fix_gedi_id(["a", "b.h5"], 3) == ["a.h5", "b.h5"]
     @test isnothing(SL._fix_gedi_id(nothing, 3))
+end
+
+@testset "ToLongitude180" begin
+    # ICESat files store longitude from 0° to 360°, and table gives it as stored.
+    # The GLAH14 test file crosses 180°.
+    g = SL.granule(GLAH14_fn)
+    raw = DataFrame(table(g))
+    @test maximum(skipmissing(raw.longitude)) > 180
+    @test minimum(skipmissing(raw.longitude)) >= 0
+
+    # As an operation, ToLongitude180 shifts the values to -180° to 180°
+    shifted = table(g) |> ToLongitude180() |> DataFrame
+    lon = collect(skipmissing(shifted.longitude))
+    @test all(x -> -180 <= x <= 180, lon)
+    @test minimum(lon) < 0
+    @test isequal(shifted.longitude, [ismissing(x) || x <= 180 ? x : x - 360 for x in raw.longitude])
+    @test isequal(shifted.latitude, raw.latitude)
+
+    # Then InExtent with negative longitudes finds the ICESat rows
+    valid = [!ismissing(x) && !ismissing(y) for (x, y) in zip(shifted.longitude, shifted.latitude)]
+    world = Extent(X = (-180.0, 180.0), Y = (-90.0, 90.0))
+    @test nrow(table(g) |> ToLongitude180() |> InExtent(world) |> DataFrame) == count(valid)
+    west = Extent(X = (-180.0, 0.0), Y = (-90.0, 90.0))
+    nwest = count(valid .& [!ismissing(x) && x <= 0 for x in shifted.longitude])
+    @test nrow(table(g) |> ToLongitude180() |> InExtent(west) |> DataFrame) == nwest > 0
+    # Without it, longitudes above 180° fall outside the extent
+    @test nrow(table(g) |> InExtent(west) |> DataFrame) == 0
+
+    # As the transform of a Variable, it shifts the values when they are read
+    vars = [
+        Variable(:longitude, "Data_40HZ/Geolocation/d_lon", Float64, ToLongitude180()),
+        Variable(:latitude, "Data_40HZ/Geolocation/d_lat", Float64),
+    ]
+    @test isequal(DataFrame(table(g; variables = vars)).longitude, shifted.longitude)
+
+    # Longitudes from -180° to 180° stay as they are
+    g8 = SL.granule(ATL08_fn)
+    @test isequal(DataFrame(table(g8) |> ToLongitude180()).longitude, DataFrame(table(g8)).longitude)
+end
+
+@testset "explore works on files and granules" begin
+    # Granules add methods to the generic H5Tables.explore
+    @test SpaceAltimetry.explore === SpaceAltimetry.H5Tables.explore
+    @test hasmethod(explore, Tuple{HDF5.File})
+    @test hasmethod(explore, Tuple{AbstractString})
+    @test hasmethod(explore, Tuple{SL.Granule})
+    @test hasmethod(explore, Tuple{SL.ICESat_Granule})
+end
+
+@testset "table attributes keyword" begin
+    # ICESat-2: each track group has its name in the attribute `groundtrack_id`
+    g = SL.granule(ATL08_fn)
+    attrs = push!(SL.default_attributes(g), Attribute(:track, "groundtrack_id"))
+    t = table(g; attributes = attrs)
+    @test [only(unique(DataFrame(p).track)) for p in Tables.partitions(t)] == collect(SL.default_tracks(g))
+    @test :detector_id in propertynames(DataFrame(t))
+    # Without it, there is no track column
+    @test !(:track in propertynames(DataFrame(table(g))))
+
+    # GEDI has no such attribute, but the dataset `beam` gives the beam of each shot
+    gg = SL.granule(GEDI02_fn)
+    vars = push!(SL.default_variables(gg), Variable(:beam, "beam", UInt16))
+    tg = table(gg; variables = vars)
+    for (track, p) in zip(SL.default_tracks(gg), Tables.partitions(tg))
+        @test all(==(parse(Int, track[5:end]; base = 2)), DataFrame(p).beam)
+    end
+
+    # ICESat has no tracks: its attributes come from the root group
+    g14 = SL.granule(GLAH14_fn)
+    df14 = DataFrame(table(g14; attributes = [Attribute(:cycle, "Cycle")]))
+    @test all(==("1"), df14.cycle)
+
+    # A group is relative to the track, like a variable path; "/..." is absolute
+    attrs = [
+        Attribute(:track, "groundtrack_id"),
+        Attribute(name = :level, group = "/", attribute = "level"),
+        Attribute(name = :rate, group = "land_segments", attribute = "data_rate"),
+    ]
+    t = table(g; attributes = attrs)
+    for (track, p) in zip(SL.default_tracks(g), Tables.partitions(t))
+        dfp = DataFrame(p)
+        @test all(==(track), dfp.track)
+        @test all(==("L3A"), dfp.level)
+        @test all(==(h5readattr(ATL08_fn, "$track/land_segments")["data_rate"]), dfp.rate)
+    end
+
+    # An absolute group is used as written for every track, also when table copies
+    # the layout of the first track (as for ATL08)
+    @test !SL._has_track_transform(SL.default_variables(g))
+    t = table(g; attributes = [Attribute(name = :first, group = "/gt1l", attribute = "groundtrack_id")])
+    @test all(p -> all(==("gt1l"), DataFrame(p).first), Tables.partitions(t))
+
+    # ATL03 builds every track separately instead of copying the first one
+    g3 = SL.granule(ATL03_fn)
+    @test SL._has_track_transform(SL.default_variables(g3))
+    t3 = table(g3; attributes = [Attribute(:track, "groundtrack_id")])
+    @test [only(unique(Tables.getcolumn(p, :track))) for p in Tables.partitions(t3)] == collect(SL.default_tracks(g3))
+end
+
+@testset "H5Table attribute without a group" begin
+    # An attribute without a group, or "/name", is read from the root group
+    vars = [:lon => "Data_40HZ/Geolocation/d_lon"]
+    t = SL.H5Tables.H5Table(GLAH14_fn; vars, attrs = [Attribute(:cycle, "Cycle")])
+    @test all(==("1"), DataFrame(t).cycle)
+    close(t)
+    t = SL.H5Tables.H5Table(GLAH14_fn; vars, attrs = [:cycle2 => "/Cycle", :cycle3 => "Cycle"])
+    df = DataFrame(t)
+    @test all(==("1"), df.cycle2) && all(==("1"), df.cycle3)
+    close(t)
 end

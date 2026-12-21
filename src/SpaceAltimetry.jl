@@ -11,6 +11,7 @@ using TableOperations: joinpartitions
 using DataFrames: DataFrames, DataFrame, subset, subset!
 using TimeZones: TimeZones, DateTime, UTC
 using Extents: Extents, Extent, extent
+using EarthData: EarthData
 import DataAPI
 
 const SpaceLiDAR = SpaceAltimetry
@@ -21,6 +22,8 @@ include("geom.jl")
 include("H5Table/H5Table.jl")
 using .H5Tables:
     Variable, Attribute, ToDateTime, ToDateTimeConst, ToBool, InvertBool, SliceRow, ExpandDims
+# Granules add methods to the generic `explore`, so `explore` works on files and granules.
+import .H5Tables: explore
 include("table.jl")
 include("operations.jl")
 include("geoid.jl")
@@ -46,7 +49,7 @@ export topex_to_wgs84, topex_to_wgs84!
 export icesat_saturation_correct, icesat_saturation_correct!
 export icesat_quality
 export Operation, Filter, Transform
-export ToEGM2008, InExtent
+export ToEGM2008, ToLongitude180, InExtent
 export ICESat, ICESat2, GEDI
 export ICESat_Granule, ICESat2_Granule, GEDI_Granule, convert
 export granule, granules, footprint

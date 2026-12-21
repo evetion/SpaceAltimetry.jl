@@ -1,5 +1,32 @@
 # Downloading
 
+## Credentials
+
+You need a free NASA Earthdata Login account to download data. You can
+search without an account.
+
+1. Go to [urs.earthdata.nasa.gov](https://urs.earthdata.nasa.gov) and select Register to create an account.
+2. In Julia, save your username and password:
+
+    ```julia
+    using SpaceAltimetry
+    netrc!("your_username", "your_password")
+    ```
+
+[`netrc!`](@ref) writes this line to the file `.netrc` in your home folder. On
+Windows, an existing `_netrc` file is used when there is no `.netrc`:
+
+```
+machine urs.earthdata.nasa.gov login your_username password your_password
+```
+
+[`download!`](@ref) and [`sync`](@ref) read your username and password from this file. The
+file holds your password as plain text, so `netrc!` makes the file readable only
+by you, the same as `chmod 600 ~/.netrc`. If you make a mistake, run `netrc!`
+again. It replaces the entry for `urs.earthdata.nasa.gov` and keeps the other
+lines of the file. A `.netrc` file cannot hold a password with spaces, so
+`netrc!` gives an error for one.
+
 ## Quick download
 
 For a single granule, `download!` fetches from the URL and stores locally:
@@ -14,6 +41,22 @@ download!(g, "data/")
 g.url  # now points to "data/ATL08_..."
 ```
 
+## Search by date
+
+[`search`](@ref) returns the granules of the whole mission. Use `after` and `before`
+to get only the granules of a period:
+
+```julia
+using Dates
+
+gs = search(:ICESat2, :ATL08; extent=vietnam,
+    after=DateTime(2020, 1, 1), before=DateTime(2021, 1, 1))
+```
+
+For ICESat-2 and GEDI, `info(g).date` gives the start time of granule `g`.
+After you read a granule, the `datetime` column gives the time of each
+measurement. See [Track filtering](tracks.md) for what a granule holds.
+
 ## Batch downloads with aria2c
 
 When downloading multiple granules, SpaceAltimetry automatically uses
@@ -27,19 +70,10 @@ download!(granules, "data/")
 This writes a temporary URL list and calls `aria2c -c` (continue/resume).
 No manual setup needed — aria2c is bundled via `Aria2_jll`.
 
-## Credentials
-
-NASA Earthdata requires authentication. Set up once:
-
-```julia
-SpaceAltimetry.netrc!("your_username", "your_password")
-```
-
-This writes to `~/.netrc` (or `~/_netrc` on Windows).
-
 ## Exporting URL lists
 
-If you prefer to download externally (e.g., with wget or a download manager):
+If you prefer to download externally (e.g., with wget or a download manager),
+write the URLs to a file with [`write_urls`](@ref SpaceAltimetry.write_urls):
 
 ```julia
 granules = search(:ICESat2, :ATL08; extent=vietnam)

@@ -163,7 +163,7 @@ For version 3 granules the last four rows are replaced by `l2_algrunflag` (nonze
 which combines the same checks for the selected algorithm and adds
 `0 < sensitivity < 1` (GEDI Level 2 User Guide V3.0). Version 3 has algorithm
 setting groups 1, 2, 5 and 10 instead of 1–6 (see
-[`gedi_algorithms`](@ref SpaceAltimetry.gedi_algorithms)).
+[`gedi_algorithms`](@ref)).
 
 `Quality` does not include the sensitivity thresholds of the version 3
 `l2a_quality_flag_rel3` (the `quality` column of version 3 tables). Sensitivity is

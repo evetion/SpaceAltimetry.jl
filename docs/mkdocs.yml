@@ -23,10 +23,10 @@ nav:
       - "Downloading": "guides/downloads.md"
       - "Track filtering": "guides/tracks.md"
       - "Selecting variables": "guides/variables.md"
-      - "Chaining operations": "guides/operations.md"
+      - "Operations": "guides/operations.md"
       - "Adding a product": "guides/new-schema.md"
       - "Migration (points → table)": "guides/migration.md"
-  - Topics:
+  - Background:
       - "HDF5": "topics/HDF5.md"
       - "Granules": "topics/granules.md"
       - "Search": "topics/search.md"
@@ -107,8 +107,8 @@ markdown_extensions:
       permalink: true
   - attr_list
   - pymdownx.emoji:
-      emoji_index: !!python/name:materialx.emoji.twemoji
-      emoji_generator: !!python/name:materialx.emoji.to_svg
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
 edit_uri: edit/main/docs/
 repo_name: evetion/SpaceAltimetry.jl
 extra:

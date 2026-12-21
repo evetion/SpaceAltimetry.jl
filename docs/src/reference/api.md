@@ -1,8 +1,18 @@
 # API reference
 
-## Mission operations
+## Operations
 
 ```@docs
+Operation
+Filter
+Transform
+SpaceAltimetry.OperationPipeline
+filter(::Filter, ::SpaceAltimetry.OpTable)
+filter!(::Filter, ::SpaceAltimetry.OpTable)
+map(::Transform, ::SpaceAltimetry.OpTable)
+map!(::Transform, ::SpaceAltimetry.OpTable)
+InExtent
+ToLongitude180
 ICESat.Quality
 ICESat.SaturationCorrect
 ICESat.TopexToWGS84

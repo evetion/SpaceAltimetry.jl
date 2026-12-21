@@ -26,15 +26,20 @@ Tables.istable(::Type{<:ICESat_Granule}) = true
 Tables.columnaccess(::Type{<:ICESat_Granule}) = true
 Tables.columns(g::ICESat_Granule) = getfield(points(g), :table)
 
-function table(g::ICESat_Granule; variables=default_variables(g))
+function table(g::ICESat_Granule; variables=default_variables(g), attributes=default_attributes(g))
     file = HDF5.h5open(g.url, "r")
-    attrs = Pair{Symbol,String}[]
-    H5Tables.H5Table(GranuleSource(g, file); vars=variables, attrs)
+    # ICESat has no track groups, so groups are relative to the root group
+    H5Tables.H5Table(GranuleSource(g, file); vars=variables, attrs=attributes)
 end
 
-function explore(g::ICESat_Granule)
+function explore(g::ICESat_Granule; kwargs...)
     file = HDF5.h5open(g.url, "r")
-    selected_paths, selected_attrs = H5Tables.select(file)
+    selected_paths, selected_attrs = try
+        H5Tables.select(file; kwargs...)
+    catch
+        close(file)  # no table owns the file when the selection fails or is cancelled
+        rethrow()
+    end
     vars = [Symbol(split(p, "/")[end]) => p for p in selected_paths]
     H5Tables.H5Table(GranuleSource(g, file); vars, attrs=selected_attrs, include_dimensions=false)
 end

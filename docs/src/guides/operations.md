@@ -1,16 +1,72 @@
-# Chaining Operations
+# Operations
 
-`table(g)` is lazy: it keeps the HDF5 file and granule context around so
-operations can auto-pull the columns they need. To keep that context across
-multiple filters and transforms, use Julia's `|>` pipe syntax and materialize
-only at the end:
+An operation changes a table. There are two kinds:
+
+- A filter removes rows, for example the rows of low quality.
+- A transform changes the values in columns, for example it converts heights to another reference surface.
+
+## Available operations
+
+| Operation | Kind | Products | What it does |
+|:----------|:-----|:---------|:-------------|
+| [`InExtent(ext)`](@ref InExtent) | filter | all | Keeps the rows with a `longitude` and `latitude` inside the extent `ext` |
+| [`ToLongitude180()`](@ref ToLongitude180) | transform | all | Shifts `longitude` from 0°–360° to −180°–180°. ICESat stores longitude from 0° to 360° |
+| [`ToEGM2008()`](@ref ToEGM2008) | transform | all | Converts `height` from the WGS84 ellipsoid to the EGM2008 geoid. For ICESat, apply `ICESat.TopexToWGS84()` first |
+| [`ICESat.Quality()`](@ref ICESat.Quality) | filter | GLAH06, GLAH14 | Keeps the high-quality returns |
+| [`ICESat.SaturationCorrect()`](@ref ICESat.SaturationCorrect) | transform | GLAH06, GLAH14 | Adds the saturation correction to `height` |
+| [`ICESat.TopexToWGS84()`](@ref ICESat.TopexToWGS84) | transform | GLAH06, GLAH14 | Converts `height` from the TOPEX/Poseidon ellipsoid to the WGS84 ellipsoid |
+| [`ICESat2.Quality()`](@ref ICESat2.Quality) | filter | ATL03, ATL06, ATL08 | Keeps the rows that the product marks as good quality |
+| [`GEDI.Quality()`](@ref GEDI.Quality) | filter | L2A | Keeps the shots that pass the L2A quality checks |
+| [`GEDI.Sensitivity(gt)`](@ref GEDI.Sensitivity) | filter | L2A | Keeps the shots with a `sensitivity` above `gt` (0.9 by default) and at most 1 |
+
+The docstring of each operation and the product pages give the exact criteria.
+
+## Use one operation
+
+Give the table to the operation with the pipe `|>`, then give the result to
+`DataFrame`. This example keeps the good-quality rows of an ATL08 granule and
+plots the heights along the track:
+
+```@setup operations
+# Download the ATL08 test granule; the hidden block after the plot deletes it again
+import Downloads
+atl08 = "ATL08_20201121151145_08920913_007_01.h5"
+isfile(atl08) || Downloads.download("https://github.com/evetion/SpaceLiDAR-artifacts/releases/download/v0.4.0/$atl08", atl08)
+```
+
+```@example operations
+using SpaceAltimetry, DataFrames, CairoMakie
+
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
+
+all_rows = table(g) |> DataFrame
+good = table(g) |> ICESat2.Quality() |> DataFrame
+nrow(all_rows), nrow(good)
+```
+
+The plot shows all rows in grey and the rows that `ICESat2.Quality()` keeps in blue:
+
+```@example operations
+fig = Figure()
+ax = Axis(fig[1, 1]; xlabel="Latitude [°]", ylabel="Height [m +WGS84 ellipsoid]")
+scatter!(ax, all_rows.latitude, all_rows.height; color=:grey, markersize=4, label="All rows")
+scatter!(ax, good.latitude, good.height; markersize=4, label="ICESat2.Quality()")
+axislegend(ax)
+fig
+```
+
+```@setup operations
+rm("ATL08_20201121151145_08920913_007_01.h5")
+```
+
+## Chain operations
+
+To apply more operations, put them one after the other in the pipe. Make the
+`DataFrame` at the end:
 
 ```julia
-using DataFrames
-using SpaceAltimetry
-
 g = granule("GLAH14_634_1102_001_0071_0_01_0001.H5")
-ext = Extent(X = (-180.0, 0.0), Y = (60.0, 80.0))
+ext = Extent(X=(0.0, 180.0), Y=(-80.0, -60.0))
 
 df = table(g) |>
     ICESat.SaturationCorrect() |>
@@ -19,35 +75,24 @@ df = table(g) |>
     DataFrame
 ```
 
-The intermediate operations above are lazy. SpaceAltimetry first gathers the union
-of required columns, reads the HDF5 data once, then applies the operations in
-left-to-right pipe order. `DataFrame` can be replaced by `collect` if you want
-SpaceAltimetry's lightweight `Table`/`PartitionedTable` wrappers instead.
+[`table(g)`](@ref table) does not read the data at once. Each operation in the pipe tells
+which columns it needs, also columns that are not in the table, such as
+quality flags. At the end of the pipe, SpaceAltimetry reads all these columns
+from the file one time. Then it applies the operations from left to right. To
+get the tables of SpaceAltimetry instead of a `DataFrame`, end the pipe with
+`collect`.
 
-The two-argument verbs remain eager:
+## filter and map
+
+You can also apply one operation with [`filter`](@ref) for a filter, or [`map`](@ref) for a
+transform:
 
 ```julia
 t = table(g)
-t1 = map(ICESat.SaturationCorrect(), t) # materializes
-t2 = filter(ICESat.Quality(), t1) # cannot auto-pull missing HDF5 columns
+t1 = map(ICESat.SaturationCorrect(), t)  # reads the data now
+t2 = filter(ICESat.Quality(), t1)
 ```
 
-Use the eager `filter`/`map` form for a single operation, or after you have
-already selected/materialized every column needed by later operations.
-
-Mission-specific operations live in exported namespaces so common names remain
-short without colliding:
-
-| Mission | Operations |
-|:--|:--|
-| `ICESat` | [`Quality`](@ref ICESat.Quality), [`SaturationCorrect`](@ref ICESat.SaturationCorrect), [`TopexToWGS84`](@ref ICESat.TopexToWGS84) |
-| `ICESat2` | [`Quality`](@ref ICESat2.Quality) for ATL03, ATL06, and ATL08 |
-| `GEDI` | [`Quality`](@ref GEDI.Quality) for the full L2A composite quality filter; [`Sensitivity`](@ref GEDI.Sensitivity) for `gt < sensitivity <= 1.0` |
-
-For example, [`ICESat2.Quality`](@ref) in
-`filter(ICESat2.Quality(), table(atl06))` keeps the same high-quality subset
-identified by the ATL06 point method. [`GEDI.Quality`](@ref) in
-`filter(GEDI.Quality(), table(gedi))` applies the complete algorithm-aware
-filter used by [`points`](@ref)`(gedi; filtered=true)`. Pipe
-[`GEDI.Sensitivity`](@ref) after it to keep returns above a sensitivity
-threshold (0.9 by default).
+`filter` and `map` read the data at once. A later operation cannot then read
+the columns that are not in the table. Use them for one operation, or when the
+table already has all the columns that the later operations need.

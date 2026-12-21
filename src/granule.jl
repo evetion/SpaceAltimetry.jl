@@ -49,6 +49,15 @@ function _s3_download(url, fn, config = create_aws_config())
     AWSS3.s3_get_file(config, bucket, path, fn)
 end
 
+"""
+    Granule
+
+One data file of a mission product, such as an ATL08 file of ICESat-2. A granule
+has an `id` (the file name), a `url` (a local path or a download address), the
+`info` from the file name, and the `polygons` of its footprint from
+[`search`](@ref). The subtypes are [`ICESat_Granule`](@ref),
+[`ICESat2_Granule`](@ref) and [`GEDI_Granule`](@ref).
+"""
 abstract type Granule end
 Base.:(==)(a::Granule, b::Granule) = id(a) == id(b)
 id(g::Granule) = g.id

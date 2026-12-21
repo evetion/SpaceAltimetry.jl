@@ -4,6 +4,7 @@ using HDF5
 using DataFrames
 using FoldingTrees: unfold!, fold!, Node, count_open_leaves, setcurrent!, isroot
 using FoldingTrees: prev as ft_prev
+import REPL
 using REPL.TerminalMenus
 using REPL.TerminalMenus: ARROW_LEFT, ARROW_RIGHT
 using FoldingTrees: TreeMenu
@@ -942,5 +943,38 @@ end
         gedi = SL.granule(GEDI02_fn)
         @test_throws ArgumentError map(ICESat.TopexToWGS84(), SL.table(gedi))
         @test_throws ArgumentError filter(ICESat.Quality(), SL.table(gedi))
+    end
+end
+
+@testset "explore keys" begin
+    fn = joinpath(mktempdir(), "keys.h5")
+    h5open(fn, "w") do f
+        f["x"] = [1.0, 2.0, 3.0]
+    end
+    # Move down to the dataset, select it with Space, then press `key`
+    terminal(key) = REPL.Terminals.TTYTerminal(
+        "xterm", (s = Base.BufferStream(); write(s, "\e[B", " ", key); s), IOBuffer(), IOBuffer())
+    nfiles() = HDF5.API.h5f_get_obj_count(HDF5.API.H5F_OBJ_ALL, HDF5.API.H5F_OBJ_FILE)
+    H = SpaceAltimetry.H5Tables
+    # The test terminal cannot enter raw mode, which TerminalMenus warns about
+    Base.CoreLogging.with_logger(Base.CoreLogging.NullLogger()) do
+        h5open(fn, "r") do f
+            # Enter and q keep the selection
+            @test H.select(f; term = terminal("\r")) == (["x"], Pair{Symbol,String}[])
+            @test H.select(f; term = terminal("q")) == (["x"], Pair{Symbol,String}[])
+            # Ctrl-C cancels
+            @test_throws InterruptException H.select(f; term = terminal("\x03"))
+            @test isnothing(H._EXPLORER_CTX[])
+        end
+        # explore closes the file it opened when you cancel
+        n = nfiles()
+        @test_throws InterruptException explore(fn; term = terminal("\x03"))
+        @test nfiles() == n
+        t = explore(fn; term = terminal("\r"))
+        @test DataFrame(t).x == [1.0, 2.0, 3.0]
+        close(t)
+        g = SpaceAltimetry.granule(ATL08_fn)
+        @test_throws InterruptException SpaceAltimetry.explore(g; term = terminal("\x03"))
+        @test nfiles() == n
     end
 end
