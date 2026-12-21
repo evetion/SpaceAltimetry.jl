@@ -28,7 +28,7 @@
 - `points(g::GEDI_Granule; filtered = true)` ignored `rx_algrunflag`, and could keep shots whose selected algorithm it did not read.
 - `netrc!` replaces an existing entry for `urs.earthdata.nasa.gov`, so you can run it again to correct a username or password. Before, it added a second entry, and the old entry stayed in the file. `netrc!` now makes the file readable only by you (permissions `600`), keeps comments, and gives an `ArgumentError` for a username or password with whitespace. It uses `netrc!` of EarthData.jl, which is a new dependency.
 - `explore` says how to select a dataset when you press Enter without a selection.
-- `explore` treated Ctrl-C like Enter and returned a table. Ctrl-C now throws an `InterruptException`.
+- `explore` left the file it opened open when you cancelled with Ctrl-C or when the selection failed. It now closes the file.
 - `H5Table` failed on an attribute without a group, such as `Attribute(name, attribute)` or `name => "/attribute"`. It now reads such an attribute from the root group.
 - `classify` for ATL03 failed when the ATL08 granule had no signal photon classification for a track. It now leaves out those tracks, with a warning. Spatial subsets from NASA Harmony, with `_subsetted` in the file name, work with `granule`, `info` and `classify`.
 - `explore("file.h5")` failed with a `MethodError` after `using SpaceAltimetry`, because SpaceAltimetry defined its own `explore` for granules instead of adding methods to the `explore` of `H5Tables`.

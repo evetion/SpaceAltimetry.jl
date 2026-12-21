@@ -467,24 +467,32 @@ Interactively explore an HDF5 file with a tree menu. Select variables to build a
 Incompatible variables (can't flatten with current selection) are shown as `[-]` in grey.
 Dims and descriptions are resolved lazily as you unfold groups.
 """
-function explore(file::HDF5.File; pagesize::Int = min(displaysize(stdout)[1] - 3, 40))
-    selected_paths, selected_attrs = select(file; pagesize)
+function explore(file::HDF5.File; kwargs...)
+    selected_paths, selected_attrs = select(file; kwargs...)
     vars = [Symbol(split(p, "/")[end]) => p for p in selected_paths]
     return H5Table(file; vars, attrs = selected_attrs, include_dimensions = false)
 end
 
 function explore(filename::AbstractString; kwargs...)
     file = HDF5.h5open(filename, "r")
-    return explore(file; kwargs...)
+    try
+        return explore(file; kwargs...)
+    catch
+        # No table owns the file when the selection fails or is cancelled
+        close(file)
+        rethrow()
+    end
 end
 
 """
-    select(file::HDF5.File; pagesize) → (Vector{String}, Vector{Pair{Symbol,String}})
+    select(file::HDF5.File; pagesize, term) → (Vector{String}, Vector{Pair{Symbol,String}})
 
 Run the interactive explorer and return the selected dataset paths and attribute paths.
-This is the building block for `explore(file)` and `explore(::Granule)`.
+This is the building block for `explore(file)` and `explore(::Granule)`. Ctrl-C throws
+an `InterruptException`. `term` is the `REPL.Terminals.TTYTerminal` to read the keys
+from; by default, the terminal of the REPL.
 """
-function select(file::HDF5.File; pagesize::Int = min(displaysize(stdout)[1] - 3, 40))
+function select(file::HDF5.File; pagesize::Int = min(displaysize(stdout)[1] - 3, 40), term = nothing)
     root = build_tree(file)
     state = ExplorerState(false, false, String[], Dict{String,Int}())
 
@@ -496,9 +504,6 @@ function select(file::HDF5.File; pagesize::Int = min(displaysize(stdout)[1] - 3,
 
     # Shared cursor Ref — passed to request() so keypress can sync cursor position
     cursor_ref = Ref(1)
-    # `q` ends the menu without a pick, so it records the confirmation itself.
-    # Enter sets `menu.chosen`; Ctrl-C leaves both false.
-    confirmed = Ref(false)
 
     # Saved attribute selections (for groups: preserve across close/open cycles)
     saved_attr_selections = Set{String}()
@@ -587,7 +592,6 @@ function select(file::HDF5.File; pagesize::Int = min(displaysize(stdout)[1] - 3,
             _mark_groups!(root)
             return false
         elseif i == UInt32('q')
-            confirmed[] = true
             return true
         elseif i == UInt32(TerminalMenus.ARROW_LEFT)
             if !node.foldchildren && !isempty(node.children)
@@ -648,9 +652,16 @@ function select(file::HDF5.File; pagesize::Int = min(displaysize(stdout)[1] - 3,
     end
 
     menu = TreeMenu(root; pagesize = pagesize - 1, dynamic = true, maxsize = pagesize - 1, keypress)
-    TerminalMenus.request(menu; cursor = cursor_ref)
-    _EXPLORER_CTX[] = nothing  # cleanup
-    (menu.chosen || confirmed[]) || throw(InterruptException())
+    # Enter and q end the menu and keep the selection; Ctrl-C throws an InterruptException
+    try
+        if isnothing(term)
+            TerminalMenus.request(menu; cursor = cursor_ref)
+        else
+            TerminalMenus.request(term, menu; cursor = cursor_ref)
+        end
+    finally
+        _EXPLORER_CTX[] = nothing  # cleanup
+    end
 
     selected_paths = collect_selected(root)
     selected_attrs = collect_selected_attrs(root)

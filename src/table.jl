@@ -370,9 +370,14 @@ For multi-track instruments (ICESat-2, GEDI), returns a `PartitionedH5Table`.
 For single-track instruments (ICESat), returns a single `H5Table`. The keys are
 the same as for `explore(file)` of an HDF5 file.
 """
-function explore(g::Granule; tracks=default_tracks(g))
+function explore(g::Granule; tracks=default_tracks(g), kwargs...)
     file = HDF5.h5open(g.url, "r")
-    selected_paths, selected_attrs = H5Tables.select(file)
+    selected_paths, selected_attrs = try
+        H5Tables.select(file; kwargs...)
+    catch
+        close(file)  # no table owns the file when the selection fails or is cancelled
+        rethrow()
+    end
     suffix_paths, shared_paths = _split_track_paths(selected_paths, tracks)
     shared_vars = [Symbol(split(p, "/")[end]) => p for p in shared_paths]
     tables = H5Tables.H5Table[]

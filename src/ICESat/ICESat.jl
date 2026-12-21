@@ -32,9 +32,14 @@ function table(g::ICESat_Granule; variables=default_variables(g), attributes=def
     H5Tables.H5Table(GranuleSource(g, file); vars=variables, attrs=attributes)
 end
 
-function explore(g::ICESat_Granule)
+function explore(g::ICESat_Granule; kwargs...)
     file = HDF5.h5open(g.url, "r")
-    selected_paths, selected_attrs = H5Tables.select(file)
+    selected_paths, selected_attrs = try
+        H5Tables.select(file; kwargs...)
+    catch
+        close(file)  # no table owns the file when the selection fails or is cancelled
+        rethrow()
+    end
     vars = [Symbol(split(p, "/")[end]) => p for p in selected_paths]
     H5Tables.H5Table(GranuleSource(g, file); vars, attrs=selected_attrs, include_dimensions=false)
 end

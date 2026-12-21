@@ -328,7 +328,9 @@ function H5Table(template::H5Table, track::AbstractString, old_track::AbstractSt
     nrow = length(h5handle(template.f)[variable_structs[1].path])
     attribute_structs = map(template.attrs) do a
         # The group is often the track itself, which has no trailing "/"
-        group = a.group == old_track ? String(track) : replace(a.group, prefix_old => prefix_new; count = 1)
+        # An absolute group ("/...") is used as written for every track
+        group = a.group == old_track ? String(track) :
+                startswith(a.group, "/") ? a.group : replace(a.group, prefix_old => prefix_new; count = 1)
         Attribute(name = a.name, group = group, attribute = a.attribute, f = a.f, eltype = a.eltype)
     end
     return H5Table(f = template.f, vars = variable_structs, attrs = attribute_structs, nrow = nrow)

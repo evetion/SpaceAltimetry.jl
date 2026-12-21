@@ -1202,6 +1202,12 @@ end
         @test all(==(h5readattr(ATL08_fn, "$track/land_segments")["data_rate"]), dfp.rate)
     end
 
+    # An absolute group is used as written for every track, also when table copies
+    # the layout of the first track (as for ATL08)
+    @test !SL._has_track_transform(SL.default_variables(g))
+    t = table(g; attributes = [Attribute(name = :first, group = "/gt1l", attribute = "groundtrack_id")])
+    @test all(p -> all(==("gt1l"), DataFrame(p).first), Tables.partitions(t))
+
     # ATL03 builds every track separately instead of copying the first one
     g3 = SL.granule(ATL03_fn)
     @test SL._has_track_transform(SL.default_variables(g3))
