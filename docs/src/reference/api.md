@@ -45,8 +45,13 @@ Keywords:
   2/3 of its longest side. The ticks always show the stored heights.
 
 The other keywords of Makie's `scatter`, such as `markersize`, `colormap` and
-`colorrange`, also work. `scatter(g)` gives the plot of version 0.5.1, with
-distances in meters.
+`colorrange`, also work.
+
+`scatter(g)` gives the plot of version 0.5.1, with distances in meters. It reads
+the data with the deprecated [`points`](@ref), which changes some data. For
+example, `points` corrects the ICESat heights and removes the GEDI shots of low
+quality. `plot(g)` shows all shots of a GEDI granule. To plot the shots of
+good quality, use `plot(table(g) |> GEDI.Quality())`.
 
 ```julia
 using CairoMakie

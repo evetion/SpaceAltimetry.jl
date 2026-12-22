@@ -1,7 +1,7 @@
 module SpaceAltimetryMakieExt
 
 using Makie: Makie, @recipe, Point3d, scatter!
-using SpaceAltimetry: SpaceAltimetry, Granule, ICESat_Granule, table
+using SpaceAltimetry: SpaceAltimetry, Granule, ICESat_Granule, ICESat2_Granule, points, table
 using Tables: Tables
 
 @recipe GranulePlot (data,) begin
@@ -65,12 +65,19 @@ function _aspect(d, zscale)
     return max.((x, y, z), longest / 100)  # keep a thin side visible
 end
 
-# `scatter(g)` worked before the recipe, so it still does, as in v0.5.1.
+# `scatter(g)` worked before the recipe, so it still does, as in v0.5.1. It reads the
+# data with the deprecated `points`, which corrects the ICESat heights and removes the
+# GEDI shots of low quality, so the plot is the same as in v0.5.1.
 Makie.used_attributes(::Type{<:Makie.Scatter}, ::Granule) = (:zscale, :tracks)
 function Makie.convert_arguments(P::Type{<:Makie.Scatter}, g::Granule; zscale = 1, tracks = nothing)
-    d = _plot_data(g; tracks)
+    d = _plot_data(_points(g, tracks))
     return Makie.convert_arguments(P, d.lon .* 110_000 .* cosd.(d.lat), d.lat .* 110_000, d.z .* something(zscale, 1))
 end
+
+_points(g, ::Nothing) = points(g)
+_points(::ICESat_Granule, tracks) = throw(ArgumentError("An ICESat granule has no tracks to select."))
+_points(g::ICESat2_Granule{:ATL12}, tracks) = points(g, tracks)
+_points(g, tracks) = points(g; tracks)
 
 _number(::Missing) = NaN
 _number(x::Real) = Float64(x)
@@ -102,10 +109,12 @@ function _plot_data(t; color = :height, step = 1, tracks = nothing)
         end
         longitude = Tables.getcolumn(cols, :longitude)
         rows = 1:step:length(longitude)
+        height = _number.(view(Tables.getcolumn(cols, :height), rows))
         append!(lon, _number.(view(longitude, rows)))
         append!(lat, _number.(view(Tables.getcolumn(cols, :latitude), rows)))
-        append!(z, _number.(view(Tables.getcolumn(cols, :height), rows)))
-        column === false || append!(c, _number.(view(Tables.getcolumn(cols, column), rows)))
+        append!(z, height)
+        # A column of an `H5Table` is read from the file each time, so the heights are read once.
+        column === false || append!(c, column === :height ? height : _number.(view(Tables.getcolumn(cols, column), rows)))
     end
     keep = isfinite.(lon) .& isfinite.(lat) .& isfinite.(z)
     values = column === false ? color : c[keep]

@@ -65,8 +65,8 @@ icesat_saturation_correct!(df)
 topex_to_wgs84!(df)
 ```
 
-`points()` also shifted the ICESat longitudes from 0° to 360°, as the files store
-them, to −180° to 180°. `table()` gives them as stored. To shift them, use
+With a `bbox`, `points()` also shifted the ICESat longitudes from 0° to 360°, as
+the files store them, to −180° to 180°. `table()` gives them as stored. To shift them, use
 [`ToLongitude180`](@ref), as in `table(g) |> ToLongitude180() |> DataFrame`.
 
 ### No classification column (ATL08/GEDI)

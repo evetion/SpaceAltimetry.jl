@@ -33,6 +33,11 @@ const MakieExt = Base.get_extension(SpaceAltimetry, :SpaceAltimetryMakieExt)
           MakieExt._plot_data(table(granule)).z ==
           MakieExt._plot_data(DataFrame(table(granule))).z
 
+    # The default color is the height
+    heights = MakieExt._plot_data(granule; step = 10)
+    @test heights.color_name === :height
+    @test heights.color == heights.z
+
     # A color that is not a column name is a color for all points
     @test MakieExt._plot_data(granule; color = :red).color === :red
     @test MakieExt._plot_data(granule; color = "height").color_name === :height
@@ -66,12 +71,26 @@ const MakieExt = Base.get_extension(SpaceAltimetry, :SpaceAltimetryMakieExt)
     @test scaled.points[] == pl.points[]
     @test scaled_axis.aspect[] == MakieExt._aspect(data, 5)
 
-    # scatter(g) gives the plot of v0.5.1, in meters
+    # scatter(g) gives the plot of v0.5.1, in meters, with the data of `points`
     _, _, sc = Makie.scatter(granule; tracks = ("gt1l",), zscale = 5)
     @test sc isa Makie.Scatter
-    all_rows = MakieExt._plot_data(granule; tracks = ("gt1l",))
+    all_rows = MakieExt._plot_data(SL.points(granule; tracks = ("gt1l",)))
+    @test length(sc.positions[]) == length(all_rows.z)
     @test first(sc.positions[])[1] ≈ all_rows.lon[1] * 110_000 * cosd(all_rows.lat[1])
     @test first(sc.positions[])[3] ≈ all_rows.z[1] * 5
+
+    # `points` removes the GEDI shots of low quality, and `table` keeps them
+    gedi = SL.granule(GEDI02_fn)
+    _, _, legacy = Makie.scatter(gedi; tracks = ("BEAM0101",))
+    good = MakieExt._plot_data(SL.points(gedi; tracks = ("BEAM0101",)))
+    @test length(legacy.positions[]) == length(good.z)
+    @test length(good.z) < length(MakieExt._plot_data(gedi; tracks = ("BEAM0101",)).z)
+    @test last.(legacy.positions[]) ≈ good.z
+    # ATL12 `points` takes the tracks as a positional argument
+    _, _, ocean = Makie.scatter(SL.granule(ATL12_fn); tracks = ("gt1l",))
+    @test !isempty(ocean.positions[])
+    @test length(ocean.positions[]) == length(MakieExt._plot_data(SL.granule(ATL12_fn); tracks = ("gt1l",)).z)
+    @test_throws ArgumentError MakieExt._points(icesat, ["gt1l"])
     _, _, red = Makie.plot(granule; color = :red, colorrange = (0, 1), nan_color = :grey, marker = :rect)
     @test red isa MakieExt.GranulePlot
 
