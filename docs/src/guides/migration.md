@@ -6,7 +6,7 @@ The [`table()`](@ref table) function replaces [`points()`](@ref points) for read
 deprecated, and so is using a granule as a table (`DataFrame(g)`), which calls
 `points()`. Use `DataFrame(table(g))` instead.
 
-## Why `table` replaces `points`
+## Why `table()` replaces `points()`
 
 `points(g)` read all its columns from the file at once, and it made choices
 for you. For example, for GEDI it removed the shots of low quality, and for
@@ -27,7 +27,7 @@ df = DataFrame(points(g))
 df = table(g) |> GEDI.Quality() |> DataFrame
 ```
 
-## Quick Migration Table
+## Quick migration table
 
 | Old | New |
 |:----|:----|
@@ -36,7 +36,7 @@ df = table(g) |> GEDI.Quality() |> DataFrame
 | `points(g; ground=true, canopy=true)` | Two calls + vcat |
 | `points(g; tracks=["gt1l"])` | `table(g; tracks=["gt1l"])` |
 
-## What Changed
+## What changed
 
 ### No automatic filtering (GEDI)
 
@@ -65,8 +65,8 @@ icesat_saturation_correct!(df)
 topex_to_wgs84!(df)
 ```
 
-`points()` also shifted the ICESat longitudes from 0° to 360°, as the files store
-them, to −180° to 180°. `table()` gives them as stored. To shift them, use
+With a `bbox`, `points()` also shifted the ICESat longitudes from 0° to 360°, as
+the files store them, to −180° to 180°. `table()` gives them as stored. To shift them, use
 [`ToLongitude180`](@ref), as in `table(g) |> ToLongitude180() |> DataFrame`.
 
 ### No classification column (ATL08/GEDI)
@@ -105,7 +105,7 @@ p = points(g; tracks=["gt1l", "gt2l"])
 t = table(g; tracks=["gt1l", "gt2l"])
 ```
 
-## ICESat Full Pipeline
+## ICESat full pipeline
 
 Replicating the old `points(g)` behavior for ICESat:
 
@@ -131,7 +131,7 @@ df.quality = q
 filter!(:quality => identity, df)
 ```
 
-## GEDI Full Pipeline
+## GEDI full pipeline
 
 Replicating the old `points(g)` behavior for GEDI:
 
@@ -142,7 +142,7 @@ g = granule("GEDI02_A_2019242104318_O04046_01_T02343_02_003_02_V002.h5")
 df = table(g) |> GEDI.Quality() |> DataFrame
 ```
 
-## `points()` Still Works
+## `points()` still works
 
 `points()` is deprecated. It still works and returns the same data as before.
 Julia shows the deprecation warning only when it runs with `--depwarn=yes`, as

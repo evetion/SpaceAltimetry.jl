@@ -15,10 +15,8 @@ afterwards to retain returns above a sensitivity threshold.
 
 ## Coverage
 
-| | |
-|:--|:--|
-| Data period | April 2019 to now. GEDI was stored on the ISS from 17 March 2023[^status], and CMR has no granules between 16 March 2023 and 26 April 2024 |
-| Latitudes | 51.6° S to 51.6° N[^hancock] |
+- Data period: April 2019 to now. GEDI was stored on the ISS from 17 March 2023[^status], and CMR has no granules between 16 March 2023 and 26 April 2024
+- Latitudes: 51.6° S to 51.6° N[^hancock]
 
 To see when GEDI measured your area, search for the granules:
 

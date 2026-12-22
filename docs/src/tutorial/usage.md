@@ -99,17 +99,30 @@ GeoDataFrames.write("output.gpkg", df)
 
 ## 6. Quick plot
 
-```julia
-using CairoMakie
+Plot the data with a plotting package, such as [Makie](https://docs.makie.org).
+This map shows the tracks of an ATL08 granule, colored by height:
 
-fig, axis, plot = Makie.plot(g; color=:auto, step=10)
+```@example usage
+using SpaceAltimetry, DataFrames, CairoMakie
+
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
+df = dropmissing(DataFrame(table(g)), :height)
+
+fig = Figure()
+ax = Axis(fig[1, 1]; xlabel="Longitude [°]", ylabel="Latitude [°]")
+sc = scatter!(ax, df.longitude, df.latitude; color=df.height, markersize=4)
+Colorbar(fig[1, 2], sc; label="Height [m]")
+fig
 ```
 
-Passing a granule creates a 3D scatter plot with local east/north axes in
-meters. `color=:auto` selects a product-specific column; pass another column
-name such as `color=:height`, `color=:quality`, or `color=:sensitivity` to
-choose it explicitly. Use `tracks=("gt1l",)` to select beams and `zscale=5` to
-exaggerate elevation.
+With Makie loaded, `plot` gives a 3D plot of a granule, or of a table from
+`table` or an operation. The keyword `color` names the column that colors the
+points. See [Plotting](../reference/api.md#plotting) for the keywords.
+This plot shows the rows of good quality:
+
+```@example usage
+plot(table(g) |> ICESat2.Quality(); color=:height)
+```
 
 ## Next steps
 

@@ -14,11 +14,9 @@ retain the quality subset defined by ATL03, ATL06, or ATL08.
 
 ## Coverage
 
-| | |
-|:--|:--|
-| Data period | 14 October 2018 to now[^nsidc] |
-| Latitudes | 88° S to 88° N[^nsidc] |
-| Repeat | The same tracks every 91 days, with offsets to improve ground coverage |
+- Data period: 14 October 2018 to now[^nsidc]
+- Latitudes: 88° S to 88° N[^nsidc]
+- Repeat: The same tracks every 91 days, with offsets to improve ground coverage
 
 To see when ICESat-2 measured your area, search for the granules:
 

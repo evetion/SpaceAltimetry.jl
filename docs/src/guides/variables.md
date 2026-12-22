@@ -56,6 +56,24 @@ t = table(g; variables=SpaceAltimetry.gedi_l2a_canopy_variables(version = 3))
 For GEDI, pass the product version, here `version = 3`, so the quality flag matches the
 granule. [`gedi_l2a_canopy_variables(g)`](@ref SpaceAltimetry.gedi_l2a_canopy_variables) takes the version from the granule `g`.
 
+The height of the vegetation above the ground is in the ATL08 dataset
+`h_mean_canopy`. Add it as a column, as in [Adding extra columns](#adding-extra-columns).
+This plot shows it along one track of an ATL08 granule:
+
+```@example canopy
+using SpaceAltimetry, DataFrames, CairoMakie
+
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
+canopy_height = Variable(:canopy_height, "land_segments/canopy/h_mean_canopy", Float32)
+variables = push!(SpaceAltimetry.default_variables(g), canopy_height)
+df = DataFrame(table(g; tracks=["gt1l"], variables))
+
+fig = Figure()
+ax = Axis(fig[1, 1]; xlabel="Latitude [°]", ylabel="Vegetation height above the ground [m]")
+scatter!(ax, df.latitude, df.canopy_height; markersize=4)
+fig
+```
+
 ## Custom variable from scratch
 
 A `Variable` needs at minimum a name, path, and type:

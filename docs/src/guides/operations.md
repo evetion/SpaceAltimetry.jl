@@ -27,13 +27,6 @@ Give the table to the operation with the pipe `|>`, then give the result to
 `DataFrame`. This example keeps the good-quality rows of an ATL08 granule and
 plots the heights along the track:
 
-```@setup operations
-# Download the ATL08 test granule; the hidden block after the plot deletes it again
-import Downloads
-atl08 = "ATL08_20201121151145_08920913_007_01.h5"
-isfile(atl08) || Downloads.download("https://github.com/evetion/SpaceLiDAR-artifacts/releases/download/v0.4.0/$atl08", atl08)
-```
-
 ```@example operations
 using SpaceAltimetry, DataFrames, CairoMakie
 
@@ -53,10 +46,6 @@ scatter!(ax, all_rows.latitude, all_rows.height; color=:grey, markersize=4, labe
 scatter!(ax, good.latitude, good.height; markersize=4, label="ICESat2.Quality()")
 axislegend(ax)
 fig
-```
-
-```@setup operations
-rm("ATL08_20201121151145_08920913_007_01.h5")
 ```
 
 ## Chain operations

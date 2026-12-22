@@ -721,6 +721,26 @@ end
         @test close(pt) === nothing
     end
 
+    @testset "track without data" begin
+        # A beam without land segments has a group with only `signal_photons`.
+        mktempdir() do dir
+            fn = cp(ATL08_fn, joinpath(dir, basename(ATL08_fn)))
+            chmod(fn, 0o644)
+            h5open(fn, "r+") do file
+                HDF5.delete_object(file, "gt1l/land_segments")
+            end
+            g = SL.granule(fn)
+            t = SL.table(g)
+            full = SL.table(SL.granule(ATL08_fn))
+            @test length(t.tables) == length(full.tables) - 1
+            @test Tables.rowcount(t.tables[1]) == Tables.rowcount(full.tables[2])
+            @test nrow(DataFrame(t)) == nrow(DataFrame(full)) - Tables.rowcount(full.tables[1])
+            close(t)
+            close(full)
+            @test_throws "No tracks found" SL.table(g; tracks = ["gt1l"])
+        end
+    end
+
     @testset "resolve_variable" begin
         g = SL.granule(ATL08_fn)
         t = SL.table(g)

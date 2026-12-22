@@ -20,10 +20,10 @@ If you use SpaceAltimetry in your research, please consider [citing it](https://
 
 
 ## Documentation
-This documentation follows the [Diátaxis](https://diataxis.fr/) framework: [Tutorials](tutorial/usage.md), [Guides](guides/downloads.md), [Background](topics/HDF5.md), and [Reference](reference/api.md).
+This documentation follows the [Diátaxis](https://diataxis.fr/) framework: [Tutorials](tutorial/usage.md), [Guides](guides/downloads.md), [Background](topics/granules.md), and [Reference](reference/api.md).
 The Tutorials show a first full workflow without too much detail. The Guides show how to do one task with more detail.
-The Background pages explain how the package works: how it reads HDF5 files,
-what a granule is, and how `search` finds granules. Finally, the ICESat, ICESat-2 and
+The Background pages explain how the package works: what a granule is, how
+`search` finds granules, and how it reads HDF5 files. Finally, the ICESat, ICESat-2 and
 GEDI pages describe the missions and their products.
 
 ## Publications

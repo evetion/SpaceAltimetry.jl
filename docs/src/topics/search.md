@@ -84,3 +84,20 @@ For a local granule from [`granule`](@ref) or [`granules`](@ref), `g.polygons` i
 `orbit_info`. GEDI and ICESat files have no footprint, so `footprint(g)` returns
 their bounding box (`GeoInterface.extent(g)`) as a polygon, and warns once.
 A granule without polygons and without a local file returns `nothing`.
+
+Makie can plot the footprint as a polygon. This plot shows the footprint of a local ATL08
+granule with the data of the granule:
+
+```@example footprint
+using SpaceAltimetry, DataFrames, CairoMakie
+
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
+df = DataFrame(table(g))
+
+fig = Figure()
+ax = Axis(fig[1, 1]; xlabel="Longitude [°]", ylabel="Latitude [°]")
+poly!(ax, footprint(g); color=(:grey, 0.3), strokecolor=:black, strokewidth=1, label="Footprint")
+scatter!(ax, df.longitude, df.latitude; markersize=3, label="Data")
+axislegend(ax)
+fig
+```
