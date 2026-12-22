@@ -1,0 +1,42 @@
+[workspace]
+authors = ["Maarten Pronk <git@evetion.nl>"]
+channels = ['conda-forge']
+name = "archive"
+platforms = ['osx-arm64', 'linux-64']
+version = "0.1.0"
+
+# Uses `julia` from the PATH (juliaup). Set ARCHIVE_DIR and DOWNLOAD_DIR in the shell to
+# choose the output and download folders (ideally on different disks); see README.md.
+
+[tasks]
+instantiate = { cmd = "julia --project=. -e 'using Pkg; Pkg.instantiate()'", description = "Install the Julia packages" }
+icesat = { cmd = "julia --project=. archive_atl08.jl", description = "Archive the ATL08 test granule to one Parquet file" }
+gedi = { cmd = "julia --project=. archive_gedi.jl", description = "Archive the GEDI test granule to one Parquet file" }
+
+[tasks.search]
+description = "Search CMR for all granules of a product (ATL08 or GEDI02_A), write granules.gpkg"
+args = ["product", { arg = "extent", default = "-180,-90,180,90" }]
+cmd = "julia --project=. tile.jl search {{ product }} --extent={{ extent }}"
+
+[tasks.tile]
+description = "Download and tile all granules of a product that are not done yet"
+args = [
+    "product",
+    { arg = "workers", default = "4" },
+    { arg = "threads", default = "1" },
+    { arg = "batch", default = "16" },
+    { arg = "downloads", default = "8" },
+]
+cmd = "julia --project=. tile.jl run {{ product }} --workers={{ workers }} --threads={{ threads }} --batch={{ batch }} --downloads={{ downloads }}"
+
+[tasks.status]
+description = "Show the progress of a product"
+args = ["product"]
+cmd = "julia --project=. tile.jl status {{ product }}"
+
+[tasks.tile-file]
+description = "Tile one local granule (for testing; the file is kept)"
+args = ["file"]
+cmd = "julia --project=. tile.jl one '{{ file }}'"
+
+[dependencies]
