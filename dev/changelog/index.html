@@ -316,7 +316,7 @@ package if you use it in production.
     
     
       <li class="md-tabs__item">
-        <a href="../topics/HDF5/" class="md-tabs__link">
+        <a href="../topics/granules/" class="md-tabs__link">
           
   
   
@@ -853,7 +853,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Migration (points → table)
+    Migration to v0.5
   
 
     
@@ -935,34 +935,6 @@ package if you use it in production.
   
   
     <li class="md-nav__item">
-      <a href="../topics/HDF5/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    HDF5
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../topics/granules/" class="md-nav__link">
         
   
@@ -999,6 +971,34 @@ package if you use it in production.
     
   
     Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/HDF5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HDF5
   
 
     
@@ -2172,8 +2172,9 @@ package if you use it in production.
 <li><code>gedi_l2a_canopy_variables(; version)</code> takes the product version, as in <code>gedi_l2a_canopy_variables(version = 3)</code>, or a granule (<code>gedi_l2a_canopy_variables(g)</code>) for its version, to pick the right quality flag.</li>
 <li><code>gedi_version</code>, <code>gedi_algorithms</code> and <code>gedi_quality_path</code> describe the layout of a GEDI granule. <code>gedi_quality_path</code> also takes a product version.</li>
 <li><code>footprint(g)</code> returns the footprint of a granule as a <code>GeoInterface.MultiPolygon</code> of <code>[lon, lat]</code> points (EPSG:4326), or <code>nothing</code> if the granule has none. For a granule from <code>search</code>, these are the polygons of CMR in <code>g.polygons</code>, which keeps the <code>[lat, lon]</code> order of CMR (#118). For a local ICESat-2 granule, where <code>g.polygons</code> is empty, it reads the bounding polygons in <code>orbit_info</code> of the file. GEDI and ICESat files have no footprint, so for these it returns the bounding box (<code>GeoInterface.extent(g)</code>) as a polygon, with a warning (#120).</li>
-<li><code>ToLongitude180()</code> shifts longitudes from 0°–360° to −180°–180°, as an operation (<code>table(g) |&gt; ToLongitude180()</code>) or as the transform of a <code>Variable</code>. ICESat files store longitude from 0° to 360°, and <code>table(g)</code> gives it as stored, while <code>points(g)</code> shifted it. Shift it before <code>InExtent</code> with negative longitudes.</li>
+<li><code>ToLongitude180()</code> shifts longitudes from 0°–360° to −180°–180°, as an operation (<code>table(g) |&gt; ToLongitude180()</code>) or as the transform of a <code>Variable</code>. ICESat files store longitude from 0° to 360°, and <code>table(g)</code> gives it as stored. <code>points(g)</code> shifted it only with a <code>bbox</code>. Shift it before <code>InExtent</code> with negative longitudes.</li>
 <li><code>table(g; attributes)</code> takes the attributes to read as columns, as <code>variables</code> does for the datasets. The default is <code>default_attributes(g)</code>. The group of an attribute is relative to the track group, like a variable path, and a group that starts with <code>/</code> is used as written.</li>
+<li>With Makie loaded, <code>plot(t)</code> gives a 3D plot of a granule, of the result of <code>table(g)</code>, or of the result of an operation, such as <code>plot(table(g) |&gt; ICESat2.Quality())</code>. <code>plot!(ax, t)</code> adds the plot to an existing axis. The keywords are <code>color</code> (a column name, or a color such as <code>:red</code>), <code>step</code>, <code>tracks</code> and <code>zscale</code>, and the keywords of Makie's <code>scatter</code> also work.</li>
 <li><code>Extent</code> is re-exported, so <code>search(...; extent = Extent(...))</code> works without adding Extents.jl (#117).</li>
 <li><code>Variable</code>, <code>Attribute</code> and the transforms <code>ToDateTime</code>, <code>ToDateTimeConst</code>, <code>ToBool</code>, <code>InvertBool</code>, <code>SliceRow</code> and <code>ExpandDims</code> are exported, and have docstrings (#121).</li>
 </ul>

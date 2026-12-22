@@ -18,7 +18,7 @@
         <link rel="prev" href="../new-schema/">
       
       
-        <link rel="next" href="../../topics/HDF5/">
+        <link rel="next" href="../../topics/granules/">
       
       
         
@@ -29,7 +29,7 @@
     
     
       
-        <title>Migration (points → table) - SpaceAltimetry.jl</title>
+        <title>Migration to v0.5 - SpaceAltimetry.jl</title>
       
     
     
@@ -150,7 +150,7 @@ package if you use it in production.
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Migration (points → table)
+              Migration to v0.5
             
           </span>
         </div>
@@ -320,7 +320,7 @@ package if you use it in production.
     
     
       <li class="md-tabs__item">
-        <a href="../../topics/HDF5/" class="md-tabs__link">
+        <a href="../../topics/granules/" class="md-tabs__link">
           
   
   
@@ -867,7 +867,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Migration (points → table)
+    Migration to v0.5
   
 
     
@@ -885,7 +885,7 @@ package if you use it in production.
   <span class="md-ellipsis">
     
   
-    Migration (points → table)
+    Migration to v0.5
   
 
     
@@ -925,7 +925,7 @@ package if you use it in production.
   <a href="#why-table-replaces-points" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why table replaces points
+        Why table() replaces points()
       
     </span>
   </a>
@@ -936,7 +936,7 @@ package if you use it in production.
   <a href="#quick-migration-table" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quick Migration Table
+        Quick migration table
       
     </span>
   </a>
@@ -947,12 +947,12 @@ package if you use it in production.
   <a href="#what-changed" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What Changed
+        What changed
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="What Changed">
+    <nav class="md-nav" aria-label="What changed">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1019,7 +1019,7 @@ package if you use it in production.
   <a href="#icesat-full-pipeline" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ICESat Full Pipeline
+        ICESat full pipeline
       
     </span>
   </a>
@@ -1030,7 +1030,7 @@ package if you use it in production.
   <a href="#gedi-full-pipeline" class="md-nav__link">
     <span class="md-ellipsis">
       
-        GEDI Full Pipeline
+        GEDI full pipeline
       
     </span>
   </a>
@@ -1041,7 +1041,7 @@ package if you use it in production.
   <a href="#points-still-works" class="md-nav__link">
     <span class="md-ellipsis">
       
-        points() Still Works
+        points() still works
       
     </span>
   </a>
@@ -1125,34 +1125,6 @@ package if you use it in production.
   
   
     <li class="md-nav__item">
-      <a href="../../topics/HDF5/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    HDF5
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../topics/granules/" class="md-nav__link">
         
   
@@ -1189,6 +1161,34 @@ package if you use it in production.
     
   
     Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/HDF5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HDF5
   
 
     
@@ -1954,9 +1954,9 @@ package if you use it in production.
 <p><a id='Overview-1'></a></p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
 <p>The <a href="../../reference/data/#SpaceAltimetry.table"><code>table()</code></a> function replaces <a href="../../reference/data/#SpaceAltimetry.points-Tuple{ICESat_Granule{:GLAH06}}"><code>points()</code></a> for reading data since v0.5. <code>points()</code> is deprecated, and so is using a granule as a table (<code>DataFrame(g)</code>), which calls <code>points()</code>. Use <code>DataFrame(table(g))</code> instead.</p>
-<p><a id='Why-table-replaces-points'></a></p>
-<p><a id='Why-table-replaces-points-1'></a></p>
-<h2 id="why-table-replaces-points">Why <code>table</code> replaces <code>points</code><a class="headerlink" href="#why-table-replaces-points" title="Permanent link">&para;</a></h2>
+<p><a id='Why-table()-replaces-points()'></a></p>
+<p><a id='Why-table()-replaces-points()-1'></a></p>
+<h2 id="why-table-replaces-points">Why <code>table()</code> replaces <code>points()</code><a class="headerlink" href="#why-table-replaces-points" title="Permanent link">&para;</a></h2>
 <p><code>points(g)</code> read all its columns from the file at once, and it made choices for you. For example, for GEDI it removed the shots of low quality, and for ICESat it converted the heights to another ellipsoid. Your code did not show these steps, and the columns were fixed.</p>
 <p><code>table(g)</code> reads a column only when you use it. It gives the values as the file stores them, with <code>missing</code> where the file has no data. You choose the columns with <code>variables</code> (see <a href="../variables/">Selecting variables</a>). You apply filters and transforms yourself, as <a href="../operations/">operations</a>, so each step is visible in your code. For example, to get the good-quality GEDI shots:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c"># Old: points removed the low-quality shots for you</span>
@@ -1965,9 +1965,9 @@ package if you use it in production.
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c"># New: the quality filter is a step in your code</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">GEDI</span><span class="o">.</span><span class="n">Quality</span><span class="p">()</span><span class="w"> </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">DataFrame</span>
 </code></pre></div>
-<p><a id='Quick-Migration-Table'></a></p>
-<p><a id='Quick-Migration-Table-1'></a></p>
-<h2 id="quick-migration-table">Quick Migration Table<a class="headerlink" href="#quick-migration-table" title="Permanent link">&para;</a></h2>
+<p><a id='Quick-migration-table'></a></p>
+<p><a id='Quick-migration-table-1'></a></p>
+<h2 id="quick-migration-table">Quick migration table<a class="headerlink" href="#quick-migration-table" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -1994,9 +1994,9 @@ package if you use it in production.
 </tr>
 </tbody>
 </table>
-<p><a id='What-Changed'></a></p>
-<p><a id='What-Changed-1'></a></p>
-<h2 id="what-changed">What Changed<a class="headerlink" href="#what-changed" title="Permanent link">&para;</a></h2>
+<p><a id='What-changed'></a></p>
+<p><a id='What-changed-1'></a></p>
+<h2 id="what-changed">What changed<a class="headerlink" href="#what-changed" title="Permanent link">&para;</a></h2>
 <p><a id='No-automatic-filtering-(GEDI)'></a></p>
 <p><a id='No-automatic-filtering-(GEDI)-1'></a></p>
 <h3 id="no-automatic-filtering-gedi">No automatic filtering (GEDI)<a class="headerlink" href="#no-automatic-filtering-gedi" title="Permanent link">&para;</a></h3>
@@ -2020,7 +2020,7 @@ package if you use it in production.
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">icesat_saturation_correct!</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
 <a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">topex_to_wgs84!</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
 </code></pre></div>
-<p><code>points()</code> also shifted the ICESat longitudes from 0° to 360°, as the files store them, to −180° to 180°. <code>table()</code> gives them as stored. To shift them, use <a href="../../reference/api/#SpaceAltimetry.ToLongitude180"><code>ToLongitude180</code></a>, as in <code>table(g) |&gt; ToLongitude180() |&gt; DataFrame</code>.</p>
+<p>With a <code>bbox</code>, <code>points()</code> also shifted the ICESat longitudes from 0° to 360°, as the files store them, to −180° to 180°. <code>table()</code> gives them as stored. To shift them, use <a href="../../reference/api/#SpaceAltimetry.ToLongitude180"><code>ToLongitude180</code></a>, as in <code>table(g) |&gt; ToLongitude180() |&gt; DataFrame</code>.</p>
 <p><a id='No-classification-column-(ATL08/GEDI)'></a></p>
 <p><a id='No-classification-column-(ATL08/GEDI)-1'></a></p>
 <h3 id="no-classification-column-atl08gedi">No classification column (ATL08/GEDI)<a class="headerlink" href="#no-classification-column-atl08gedi" title="Permanent link">&para;</a></h3>
@@ -2054,9 +2054,9 @@ package if you use it in production.
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c"># New:</span>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">;</span><span class="w"> </span><span class="n">tracks</span><span class="o">=</span><span class="p">[</span><span class="s">"gt1l"</span><span class="p">,</span><span class="w"> </span><span class="s">"gt2l"</span><span class="p">])</span>
 </code></pre></div>
-<p><a id='ICESat-Full-Pipeline'></a></p>
-<p><a id='ICESat-Full-Pipeline-1'></a></p>
-<h2 id="icesat-full-pipeline">ICESat Full Pipeline<a class="headerlink" href="#icesat-full-pipeline" title="Permanent link">&para;</a></h2>
+<p><a id='ICESat-full-pipeline'></a></p>
+<p><a id='ICESat-full-pipeline-1'></a></p>
+<h2 id="icesat-full-pipeline">ICESat full pipeline<a class="headerlink" href="#icesat-full-pipeline" title="Permanent link">&para;</a></h2>
 <p>Replicating the old <code>points(g)</code> behavior for ICESat:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">using</span><span class="w"> </span><span class="n">SpaceAltimetry</span><span class="p">,</span><span class="w"> </span><span class="n">DataFrames</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
@@ -2078,18 +2078,18 @@ package if you use it in production.
 <a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="n">df</span><span class="o">.</span><span class="n">quality</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span>
 <a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="n">filter!</span><span class="p">(</span><span class="ss">:quality</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">identity</span><span class="p">,</span><span class="w"> </span><span class="n">df</span><span class="p">)</span>
 </code></pre></div>
-<p><a id='GEDI-Full-Pipeline'></a></p>
-<p><a id='GEDI-Full-Pipeline-1'></a></p>
-<h2 id="gedi-full-pipeline">GEDI Full Pipeline<a class="headerlink" href="#gedi-full-pipeline" title="Permanent link">&para;</a></h2>
+<p><a id='GEDI-full-pipeline'></a></p>
+<p><a id='GEDI-full-pipeline-1'></a></p>
+<h2 id="gedi-full-pipeline">GEDI full pipeline<a class="headerlink" href="#gedi-full-pipeline" title="Permanent link">&para;</a></h2>
 <p>Replicating the old <code>points(g)</code> behavior for GEDI:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">granule</span><span class="p">(</span><span class="s">"GEDI02_A_2019242104318_O04046_01_T02343_02_003_02_V002.h5"</span><span class="p">)</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c"># The same quality filter that points(g) applied</span>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">GEDI</span><span class="o">.</span><span class="n">Quality</span><span class="p">()</span><span class="w"> </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">DataFrame</span>
 </code></pre></div>
-<p><a id='points()-Still-Works'></a></p>
-<p><a id='points()-Still-Works-1'></a></p>
-<h2 id="points-still-works"><code>points()</code> Still Works<a class="headerlink" href="#points-still-works" title="Permanent link">&para;</a></h2>
+<p><a id='points()-still-works'></a></p>
+<p><a id='points()-still-works-1'></a></p>
+<h2 id="points-still-works"><code>points()</code> still works<a class="headerlink" href="#points-still-works" title="Permanent link">&para;</a></h2>
 <p><code>points()</code> is deprecated. It still works and returns the same data as before. Julia shows the deprecation warning only when it runs with <code>--depwarn=yes</code>, as <code>Pkg.test</code> does. A future release removes <code>points()</code>, so use <code>table()</code> in new code.</p>
 
 
