@@ -317,6 +317,9 @@ function table(g::Granule; tracks=default_tracks(g), variables=default_variables
     can_template = !_has_track_transform(variables)
     for track in tracks
         haskey(file, track) || continue
+        # A track group can exist without any data: an ATL08 beam without land
+        # segments only has `signal_photons`. Such a track has no rows.
+        any(v -> haskey(file, "$track/$(v.path)"), variables) || continue
         if isnothing(template)
             # Try cheap nrow detection (skips expensive resolve_global_dims for 1D data)
             nrow = _quick_nrow(file, track, variables)
