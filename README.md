@@ -31,7 +31,6 @@ Pkg.add("DataFrames")  # optional; the examples below use it to materialize tabl
 ## Search and download
 
 ```julia
-using Extents
 using SpaceAltimetry
 
 vietnam = Extent(X = (102.0, 107.0), Y = (8.0, 12.0))
