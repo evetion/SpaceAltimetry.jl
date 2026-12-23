@@ -2,12 +2,13 @@
 # SpaceAltimetry
 
 SpaceAltimetry.jl searches, downloads, and reads spaceborne lidar data
-from the ICESat, ICESat-2, and GEDI NASA missions. Granules are exposed as lazy
+from the ICESat, ICESat-2, and GEDI NASA missions. Granules (the data files of a
+mission) are exposed as lazy
 [Tables.jl](https://github.com/JuliaData/Tables.jl)-compatible HDF5 tables, so
 you can inspect product data quickly and materialize only when you need a sink
 such as a `DataFrame`.
 
-If you use SpaceAltimetry in your research, please consider [citing it](https://zenodo.org/badge/latestdoi/241095197). Feel free to submit issues and PRs to support more products. Note that you can also use SpaceAltimetry.jl for unsupported products.
+Its target audience is researchers and students in the Earth sciences, such as glaciology, forest ecology, and terrain modeling, who work in Julia. If you use SpaceAltimetry in your research, please consider [citing it](https://zenodo.org/badge/latestdoi/241095197). Feel free to submit issues and PRs to support more products. Note that you can also use SpaceAltimetry.jl for unsupported products.
 
 ## Supported data products
 
