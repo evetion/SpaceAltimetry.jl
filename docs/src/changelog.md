@@ -1,6 +1,54 @@
-## Unreleased
+## v0.5.2
 
 ### New features
+- GEDI L2A version 3 (released 2026). `granule`, `table`, `points`, `GEDI.Quality` and `search` work with version 3 files:
+  - the `quality` column reads `l2a_quality_flag_rel3`, which replaces the version 2 `quality_flag`;
+  - `GEDI.Quality` reads `l2_algrunflag` for the selected-algorithm checks, because version 3 has algorithm setting groups 1, 2, 5 and 10 instead of 1–6;
+  - `gedi_l2a_canopy_variables(; version)` takes the product version, as in `gedi_l2a_canopy_variables(version = 3)`, or a granule (`gedi_l2a_canopy_variables(g)`) for its version, to pick the right quality flag.
+- `gedi_version`, `gedi_algorithms` and `gedi_quality_path` describe the layout of a GEDI granule. `gedi_quality_path` also takes a product version.
+- `footprint(g)` returns the footprint of a granule as a `GeoInterface.MultiPolygon` of `[lon, lat]` points (EPSG:4326), or `nothing` if the granule has none. For a granule from `search`, these are the polygons of CMR in `g.polygons`, which keeps the `[lat, lon]` order of CMR (#118). For a local ICESat-2 granule, where `g.polygons` is empty, it reads the bounding polygons in `orbit_info` of the file. GEDI and ICESat files have no footprint, so for these it returns the bounding box (`GeoInterface.extent(g)`) as a polygon, with a warning (#120).
+- `ToLongitude180()` shifts longitudes from 0°–360° to −180°–180°, as an operation (`table(g) |> ToLongitude180()`) or as the transform of a `Variable`. ICESat files store longitude from 0° to 360°, and `table(g)` gives it as stored. `points(g)` shifted it only with a `bbox`. Shift it before `InExtent` with negative longitudes.
+- `table(g; attributes)` takes the attributes to read as columns, as `variables` does for the datasets. The default is `default_attributes(g)`. The group of an attribute is relative to the track group, like a variable path, and a group that starts with `/` is used as written.
+- With Makie loaded, `plot(t)` gives a 3D plot of a granule, of the result of `table(g)`, or of the result of an operation, such as `plot(table(g) |> ICESat2.Quality())`. `plot!(ax, t)` adds the plot to an existing axis. The keywords are `color` (a column name, or a color such as `:red`), `step`, `tracks` and `zscale`, and the keywords of Makie's `scatter` also work.
+- `Extent` is re-exported, so `search(...; extent = Extent(...))` works without adding Extents.jl (#117).
+- `Variable`, `Attribute` and the transforms `ToDateTime`, `ToDateTimeConst`, `ToBool`, `InvertBool`, `SliceRow` and `ExpandDims` are exported, and have docstrings (#121).
+
+### Changed
+- `search(:GEDI, ...)` returns GEDI version 3 granules by default; pass `version = 2` for version 2.
+
+### Deprecated
+- `points(g)`, and using a granule as a table (`DataFrame(g)`), which calls `points`. Use `table(g)` and `DataFrame(table(g))`; see the migration guide.
+- `gedi_l2a_canopy_variables()` without a version. Pass the product version or the granule, as in `gedi_l2a_canopy_variables(version = 3)` or `gedi_l2a_canopy_variables(g)`. Without them it still returns the version 2 variables.
+
+### Fixed
+- The README and docs examples ran only with Extents.jl and DataFrames.jl added to the environment, and the README added a variable from the dataset `h_te_slope`, which doesn't exist; the ATL08 dataset is `land_segments/terrain/terrain_slope` (#117, #121).
+- `points(g)` for ATL08 version 7 failed with a `TypeError`, because version 7 stores `terrain_flg` and `ph_removal_flag` as `UInt8`.
+- The tests use version 7 ICESat-2 granules, and test that version 6 ATL03 and ATL08 granules still read.
+- `table(g)` ignored the transforms of `default_attributes`, and read the attributes of the first track for all tracks, so `strong_beam` and `detector_id` were the same for every beam. The `strong_beam` column is now a `Bool` and the ICESat-2 `detector_id` column an `Int8`, as documented and as `points` returns them, not the `String` of the HDF5 attribute.
+- `search(:GEDI, ...; id = ...)` found no version 3 granules, because CMR keeps the `.h5` extension in version 3 producer ids.
+- `points(g::GEDI_Granule; filtered = true)` ignored `rx_algrunflag`, and could keep shots whose selected algorithm it did not read.
+- `netrc!` replaces an existing entry for `urs.earthdata.nasa.gov`, so you can run it again to correct a username or password. Before, it added a second entry, and the old entry stayed in the file. `netrc!` now makes the file readable only by you (permissions `600`), keeps comments, and gives an `ArgumentError` for a username or password with whitespace. It uses `netrc!` of EarthData.jl, which is a new dependency.
+- `explore` says how to select a dataset when you press Enter without a selection.
+- `explore` left the file it opened open when you cancelled with Ctrl-C or when the selection failed. It now closes the file.
+- `H5Table` failed on an attribute without a group, such as `Attribute(name, attribute)` or `name => "/attribute"`. It now reads such an attribute from the root group.
+- `classify` for ATL03 failed when the ATL08 granule had no signal photon classification for a track. It now leaves out those tracks, with a warning. Spatial subsets from NASA Harmony, with `_subsetted` in the file name, work with `granule`, `info` and `classify`.
+- `explore("file.h5")` failed with a `MethodError` after `using SpaceAltimetry`, because SpaceAltimetry defined its own `explore` for granules instead of adding methods to the `explore` of `H5Tables`.
+- The docs explain how to create a NASA Earthdata account, what granules and tracks are, how to search by date, the canopy height variants, and the operations. The mission pages give the data period and the latitudes of each mission. The "Topics" section is now called "Background". The guides link to the docstrings in the reference, which now also covers `Operation`, `Filter`, `Transform`, `filter`/`map` on tables, `H5Table`, `PartitionedH5Table`, `default_variables`, `default_tracks` and `default_attributes`.
+
+## v0.5.1
+
+### Fixed
+- Rename the Makie extension file to `ext/SpaceAltimetryMakieExt.jl` to match its `[extensions]` entry. In v0.5.0, loading SpaceAltimetry together with Makie failed with `Missing source file for ... SpaceAltimetryMakieExt` (#112).
+
+## v0.5.0
+
+### New features
+- Composable operations on tables: `Filter` and `Transform` types that can be chained lazily with `|>` (e.g. `table(g) |> ICESat.Quality() |> InExtent(ext) |> DataFrame`), so the required HDF5 columns are read in one pass. The eager form `filter(op, t)` and `map(op, t)` also works.
+- Generic operations: `ToEGM2008` (geoid conversion) and `InExtent(extent)`.
+- Operations for a single mission live in exported mission modules (#107):
+  - `ICESat.Quality`, `ICESat.SaturationCorrect` and `ICESat.TopexToWGS84`
+  - `ICESat2.Quality` for ATL03, ATL06 and ATL08
+  - `GEDI.Quality` (the full L2A composite quality filter) and `GEDI.Sensitivity([gt=0.9])`
 - New `H5Table` system: generic, lazy HDF5-to-table reader that handles dimension flattening, nodata masking (`missing`), and transforms automatically.
 - `explore(granule)` opens an interactive terminal browser for inspecting HDF5 contents and selecting variables.
 - `table(g; variables=)` keyword allows reading custom variable sets instead of only the built-in defaults.
@@ -11,6 +59,7 @@
 - Documentation rewrite following the Diátaxis framework (tutorials, guides, topics, reference).
 
 ### Breaking
+- The package is renamed from SpaceLiDAR to **SpaceAltimetry** and has a new UUID (#105). Install it with `Pkg.add("SpaceAltimetry")` and load it with `using SpaceAltimetry`. `SpaceLiDAR` is still exported as an alias of the module, so code that qualifies names as `SpaceLiDAR.xxx` keeps working.
 - `table(granule)` is now the recommended interface; `points()` remains available for compatibility (see migration guide).
 - Fill values are now `missing` instead of `NaN`.
 - Removed deprecated `granule_from_file` (use `granule`) and `granules_from_folder` (use `granules`).
@@ -22,6 +71,7 @@
 ### Changed
 - Column types resolved at read time via transforms (e.g., `delta_time` becomes `DateTime`).
 - All products now use the shared `H5Table` infrastructure instead of per-product hardcoded readers.
+- CI dependency bumps (actions/checkout v7, codecov-action v7, julia-actions/setup-julia v3, julia-actions/cache v3).
 
 ## v0.4.2
 

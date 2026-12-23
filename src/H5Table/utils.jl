@@ -142,17 +142,24 @@ resolve_transform(e::ExpandDims, file::HDF5.File, path::AbstractString) =
 # resolution), which keeps this submodule usable as a standalone reader.
 
 """
+    h5handle(source) -> HDF5.File
+
 Return the open `HDF5.File` to read from for a given source.
 """
 h5handle(f::HDF5.File) = f
 
 """
+    source_metadata(source) -> Dict{String,Any}
+
 Extra table-level metadata (`String` keys) contributed by a source, merged
 with the HDF5 file attributes. Defaults to empty.
 """
 source_metadata(::Any) = Dict{String,Any}()
 
 """
+    resolve_variable(source, name::Symbol) -> Union{Variable,Nothing}
+    resolve_variable(source, v::Variable) -> Union{Variable,Nothing}
+
 Resolve a column `name` to a [`Variable`](@ref) spec using source context
 (e.g. a granule's `default_variables`). Returns `nothing` when the source has no
 knowledge of `name`. Generic sources (a bare `HDF5.File`) cannot resolve names.
@@ -161,7 +168,7 @@ resolve_variable(::Any, ::Symbol) = nothing
 
 """
 Resolve a [`Variable`](@ref) spec against a source, returning a build-ready
-`Variable` (nodata mask + transform composed via [`make_variable`](@ref)) or
+`Variable` (nodata mask + transform composed via `make_variable`) or
 `nothing` if its dataset is absent. The generic method reads `v.path` verbatim;
 richer sources (e.g. a granule source carrying a track) may override to rewrite
 the path first.
@@ -643,7 +650,13 @@ function make_variable(file, name::Symbol, path::AbstractString, flat = (inner =
         meanings = string.(split(flag_meanings))
         pool = CategoricalArrays.CategoricalPool(meanings)
         value_to_ref = Dict(fv => UInt32(i) for (i, fv) in enumerate(flag_values))
-        f = x -> CategoricalArray{String,1}(UInt32[get(value_to_ref, v, UInt32(0)) for v in x], pool)
+        f = function (x)
+            # Values outside `flag_values` (e.g. `_FillValue`) get ref 0, which is
+            # `missing` in CategoricalArrays, so only then allow missing in the eltype.
+            refs = UInt32[get(value_to_ref, v, UInt32(0)) for v in x]
+            T = any(iszero, refs) ? Union{Missing,String} : String
+            CategoricalArray{T,ndims(x)}(refs, pool)
+        end
     else
         mask = build_mask(ds)
         resolved = resolve_transform(transform, file, path)

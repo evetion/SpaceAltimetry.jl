@@ -1,6 +1,9 @@
 """
     points(g::ICESat2_Granule{:ATL12}, tracks=icesat2_tracks)
 
+!!! warning "Deprecated"
+    `points` is deprecated, use [`table`](@ref) instead. See the migration guide.
+
 Retrieve the points for a given ICESat-2 ATL12 (Ocean Surface Height) granule as a list of namedtuples, one for each beam.
 The names of the tuples are based on the following fields:
 
@@ -18,6 +21,7 @@ You can combine the output in a `DataFrame` with `reduce(vcat, DataFrame.(points
 want to change the default arguments or `DataFrame(g)` with the default options.
 """
 function points(granule::ICESat2_Granule{:ATL12}, tracks = icesat2_tracks)
+    _points_depwarn()
     nts = HDF5.h5open(granule.url, "r") do file
         t_offset = open_dataset(file, "ancillary_data/atlas_sdp_gps_epoch")[1] + gps_offset
 

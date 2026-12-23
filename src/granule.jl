@@ -49,6 +49,15 @@ function _s3_download(url, fn, config = create_aws_config())
     AWSS3.s3_get_file(config, bucket, path, fn)
 end
 
+"""
+    Granule
+
+One data file of a mission product, such as an ATL08 file of ICESat-2. A granule
+has an `id` (the file name), a `url` (a local path or a download address), the
+`info` from the file name, and the `polygons` of its footprint from
+[`search`](@ref). The subtypes are [`ICESat_Granule`](@ref),
+[`ICESat2_Granule`](@ref) and [`GEDI_Granule`](@ref).
+"""
 abstract type Granule end
 Base.:(==)(a::Granule, b::Granule) = id(a) == id(b)
 id(g::Granule) = g.id
@@ -59,7 +68,61 @@ function _show(io, g::T) where {T<:Granule}
     print(io, "$T with id $(id(g))")
 end
 
-MultiPolygonType = Vector{Vector{Vector{Vector{Float64}}}}
+# Polygons as nested vectors: polygons, rings, points. `g.polygons` holds the
+# `[lat, lon]` points of CMR; `footprint` returns `[lon, lat]` points.
+const MultiPolygonType = Vector{Vector{Vector{Vector{Float64}}}}
+
+"""
+    footprint(g::Granule)
+
+Return the footprint of granule `g` as a `GeoInterface.MultiPolygon` of
+longitude and latitude (EPSG:4326), or `nothing` if `g` has no footprint.
+Use the GeoInterface functions on it, such as `GeoInterface.coordinates` and
+`GeoInterface.extent`, or pass it to packages that accept GeoInterface
+geometries, such as GeometryOps.
+
+For a granule from [`search`](@ref), this is the footprint from NASA CMR, which
+`g.polygons` stores as nested vectors in the `[lat, lon]` order of CMR. For a
+local granule from [`granule`](@ref) or
+[`granules`](@ref), `g.polygons` is empty, and the footprint is read from the
+file. ICESat-2 files store it in `orbit_info`. GEDI and ICESat files have no
+footprint, so their bounding box (`GeoInterface.extent(g)`) is returned as a
+polygon instead, with a warning (once per session). A granule without
+polygons and without a local file returns `nothing`.
+
+The footprint is a coarse outline of the area the granule covers, not the
+exact ground track: a granule whose footprint overlaps an area can still have
+no data in it. Use [`InExtent`](@ref) on the table of the granule for the exact
+selection. CMR connects the points of the footprint with great-circle arcs,
+while GeoInterface packages connect them with straight lines in longitude and
+latitude, so for long edges the two outlines differ.
+
+!!! warning
+
+    For a local granule, this opens the .h5 file.
+"""
+function footprint(g::Granule)
+    isempty(g.polygons) || return _cmr_footprint(g.polygons)
+    isfile(g.url) || return nothing
+    return _extent_footprint(g)
+end
+
+# `[lon, lat]` points as a GeoInterface multipolygon.
+_multipolygon(polygons::MultiPolygonType) = GeoInterface.MultiPolygon(polygons; crs = GeoFormatTypes.EPSG(4326))
+
+# The CMR polygons of `g.polygons`, which have `[lat, lon]` points.
+_cmr_footprint(polygons::MultiPolygonType) =
+    _multipolygon([[[[lon, lat] for (lat, lon) in ring] for ring in polygon] for polygon in polygons])
+
+# The bounding box of a granule as its footprint, for files without a footprint.
+function _extent_footprint(g::Granule)
+    @warn "The file of $(id(g)) has no footprint, so `footprint` returns its bounding box. " *
+          "Other granules without a footprint are not reported." maxlog = 1
+    ext = GeoInterface.extent(g)
+    (xmin, xmax), (ymin, ymax) = Float64.(ext.X), Float64.(ext.Y)
+    ring = [[xmin, ymin], [xmax, ymin], [xmax, ymax], [xmin, ymax], [xmin, ymin]]
+    return _multipolygon([[ring]])
+end
 
 function HDF5.h5open(granule::Granule)
     HDF5.h5open(granule.url, "r")

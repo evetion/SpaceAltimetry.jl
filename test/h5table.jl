@@ -4,6 +4,7 @@ using HDF5
 using DataFrames
 using FoldingTrees: unfold!, fold!, Node, count_open_leaves, setcurrent!, isroot
 using FoldingTrees: prev as ft_prev
+import REPL
 using REPL.TerminalMenus
 using REPL.TerminalMenus: ARROW_LEFT, ARROW_RIGHT
 using FoldingTrees: TreeMenu
@@ -56,8 +57,8 @@ using SpaceAltimetry.H5Tables: H5Table, explore, get_dimensions, get_references,
     end
 
     @testset "multi-dimensional flattening" begin
-        # latitude_20m (5×998) with 1D latitude (998)
-        # Expected: all columns flattened to 998*5 = 4990 rows
+        # latitude_20m (5×960) with 1D latitude (960)
+        # Expected: all columns flattened to 960*5 = 4800 rows
         h5open(ATL08_fn, "r") do h5
             table = H5Table(h5,
                 vars = [
@@ -67,12 +68,12 @@ using SpaceAltimetry.H5Tables: H5Table, explore, get_dimensions, get_references,
                 include_dimensions = true,
             )
 
-            @test nrow(table) == 4990
+            @test nrow(table) == 4800
 
             lat20 = Tables.getcolumn(table, :latitude_20m)
             lat = Tables.getcolumn(table, :latitude)
-            @test length(lat20) == 4990
-            @test length(lat) == 4990
+            @test length(lat20) == 4800
+            @test length(lat) == 4800
 
             # latitude repeated inner=5
             @test lat[1] == lat[2] == lat[3] == lat[4] == lat[5]
@@ -82,8 +83,26 @@ using SpaceAltimetry.H5Tables: H5Table, explore, get_dimensions, get_references,
             # delta_time auto-included as a dimension
             @test :delta_time in Tables.columnnames(table)
             dt = Tables.getcolumn(table, :delta_time)
-            @test length(dt) == 4990
+            @test length(dt) == 4800
             @test dt[1] == dt[2] == dt[3] == dt[4] == dt[5]
+        end
+    end
+
+    @testset "multi-dimensional flag variable" begin
+        # subset_te_flag (5×960) has flag_values -1/0/1 and _FillValue 127,
+        # so it becomes a categorical with `missing` for the fill values.
+        h5open(ATL08_fn, "r") do h5
+            path = "gt1l/land_segments/terrain/subset_te_flag"
+            table = H5Table(h5,
+                vars = [:subset_te_flag => path, :latitude => "gt1l/land_segments/latitude"],
+                include_dimensions = true,
+            )
+            col = Tables.getcolumn(table, :subset_te_flag)
+            raw = vec(read(h5[path]))
+            @test col isa CategoricalVector
+            @test length(col) == nrow(table) == length(raw)
+            @test count(ismissing, col) == count(∉((-1, 0, 1)), raw)
+            @test all(isequal.(col[raw .== 1], "terrain_photons_present_within_geosegment"))
         end
     end
 
@@ -99,10 +118,10 @@ using SpaceAltimetry.H5Tables: H5Table, explore, get_dimensions, get_references,
             @test :latitude in cols
             @test :longitude in cols
             @test :h_te_mean in cols
-            # 2D vars in references trigger flattening to 4990
-            @test nrow(table) == 4990
-            @test length(Tables.getcolumn(table, :latitude)) == 4990
-            @test length(Tables.getcolumn(table, :latitude_20m)) == 4990
+            # 2D vars in references trigger flattening to 4800
+            @test nrow(table) == 4800
+            @test length(Tables.getcolumn(table, :latitude)) == 4800
+            @test length(Tables.getcolumn(table, :latitude_20m)) == 4800
         end
     end
 
@@ -702,6 +721,26 @@ end
         @test close(pt) === nothing
     end
 
+    @testset "track without data" begin
+        # A beam without land segments has a group with only `signal_photons`.
+        mktempdir() do dir
+            fn = cp(ATL08_fn, joinpath(dir, basename(ATL08_fn)))
+            chmod(fn, 0o644)
+            h5open(fn, "r+") do file
+                HDF5.delete_object(file, "gt1l/land_segments")
+            end
+            g = SL.granule(fn)
+            t = SL.table(g)
+            full = SL.table(SL.granule(ATL08_fn))
+            @test length(t.tables) == length(full.tables) - 1
+            @test Tables.rowcount(t.tables[1]) == Tables.rowcount(full.tables[2])
+            @test nrow(DataFrame(t)) == nrow(DataFrame(full)) - Tables.rowcount(full.tables[1])
+            close(t)
+            close(full)
+            @test_throws "No tracks found" SL.table(g; tracks = ["gt1l"])
+        end
+    end
+
     @testset "resolve_variable" begin
         g = SL.granule(ATL08_fn)
         t = SL.table(g)
@@ -754,12 +793,12 @@ end
         ext = Extent(X = (170.0, 180.0), Y = (-90.0, -85))
 
         # Eager chaining materializes after the first op and cannot auto-pull later inputs.
-        @test_throws ArgumentError filter(ICESatQuality(), map(SaturationCorrect(), t))
+        @test_throws ArgumentError filter(ICESat.Quality(), map(ICESat.SaturationCorrect(), t))
 
         df = (t |>
-              SaturationCorrect() |>
+              ICESat.SaturationCorrect() |>
               InExtent(ext) |>
-              ICESatQuality() |>
+              ICESat.Quality() |>
               DataFrame)
         @test nrow(df) == 478
         @test df.height[1] == 2257.6730000000002
@@ -776,19 +815,105 @@ end
         close(t)
     end
 
-    @testset "product-aware ICESatQuality" begin
+    @testset "mission operation modules" begin
+        @test Set((:Quality, :SaturationCorrect, :TopexToWGS84)) ⊆ Set(names(ICESat))
+        @test :Quality in names(ICESat2)
+        @test Set((:Quality, :Sensitivity)) ⊆ Set(names(GEDI))
+    end
+
+    @testset "product-aware ICESat.Quality" begin
         g14 = SL.granule(GLAH14_fn)
         # the attitude column is selected by granule dispatch in `inputs`
-        @test any(v -> v.name === :attitude, SL._inputs(ICESatQuality(), g14))
+        @test any(v -> v.name === :attitude, SL._inputs(ICESat.Quality(), g14))
         g6 = SL.granule(GLAH06_fn)
-        @test any(v -> v.name === :sigma_att_flg, SL._inputs(ICESatQuality(), g6))
+        @test any(v -> v.name === :sigma_att_flg, SL._inputs(ICESat.Quality(), g6))
 
         t = SL.table(g14)
-        f = filter(ICESatQuality(), t)
+        f = filter(ICESat.Quality(), t)
         @test f isa SL.Table
         @test length(f.height) < DataAPI.nrow(t)
         # mask agrees with the legacy function
         @test count(SL.icesat_quality(t)) == length(f.height)
+    end
+
+    @testset "ICESat2.Quality" begin
+        for filename in (ATL03_fn, ATL06_fn, ATL08_fn)
+            g = SL.granule(filename)
+            t = SL.table(g; tracks = ["gt1l"])
+            quality = Tables.getcolumn(t, :quality)
+            expected = count(quality) do value
+                !ismissing(value) && (
+                    value isa Bool ? value :
+                    value isa Number ? iszero(value) : value == "nominal"
+                )
+            end
+            f = filter(ICESat2.Quality(), t)
+            @test length(f.height) == expected
+            close(t)
+        end
+
+        t12 = SL.table(SL.granule(ATL12_fn); tracks = ["gt1l"])
+        @test_throws ArgumentError filter(ICESat2.Quality(), t12)
+        close(t12)
+    end
+
+    @testset "GEDI.Quality" begin
+        g = SL.granule(GEDI02_fn)
+        track = ["BEAM0000"]
+        t = SL.table(g; tracks = track)
+        filtered = filter(GEDI.Quality(), t)
+        legacy = SL.points(g; tracks = track, filtered = true)
+        @test length(filtered.height) == length(legacy.height)
+
+        sensitive = filter(GEDI.Sensitivity(), filtered)
+        @test length(sensitive.height) <= length(filtered.height)
+        @test all(x -> 0.9 < x <= 1, sensitive.sensitivity)
+
+        stricter = collect(t |> GEDI.Quality() |> GEDI.Sensitivity(gt = 0.95))
+        @test all(x -> 0.95 < x <= 1, stricter.sensitivity)
+
+        @test_throws ArgumentError GEDI.Sensitivity(-0.1)
+        @test_throws ArgumentError GEDI.Sensitivity(gt = 1.0)
+        close(t)
+    end
+
+    @testset "GEDI L2A version 3" begin
+        g = SL.granule(GEDI02v3_fn)
+        tracks = ["BEAM0000", "BEAM0101"]
+        t = SL.table(g; tracks = tracks)
+        df = DataFrame(t)
+        @test nrow(df) == 1198 + 1206
+
+        # `quality` is the version 3 flag, l2a_quality_flag_rel3
+        raw = h5open(GEDI02v3_fn) do f
+            vcat((read(f["$b/l2a_quality_flag_rel3"]) for b in tracks)...)
+        end
+        @test df.quality == (raw .!= 0)
+
+        # Quality reads l2_algrunflag instead of selected_algorithm (whose
+        # valid_range is 1-6 in version 3 although group 10 is used)
+        names = [v.name for v in SL._inputs(GEDI.Quality(), g)]
+        @test :l2_algrun in names
+        @test :selected_algorithm ∉ names
+        filtered = filter(GEDI.Quality(), t)
+        legacy = SL.points(g; tracks = tracks, filtered = true)
+        @test length(filtered.height) == length(legacy.height)
+        @test 0 < length(filtered.height) < nrow(df)
+
+        stricter = collect(t |> GEDI.Quality() |> GEDI.Sensitivity(gt = 0.95))
+        @test all(x -> 0.95 < x <= 1, stricter.sensitivity)
+
+        # canopy schema with the version-specific quality flag
+        c = DataFrame(SL.table(g; tracks = tracks, variables = SL.gedi_l2a_canopy_variables(g)))
+        @test nrow(c) == nrow(df)
+        @test c.quality == df.quality
+
+        # sourceless tables: version 3 columns validate, missing algorithm columns throw
+        q = DataFrame(collect(t |> GEDI.Quality()))
+        cols = DataFrame(SL.table(g; tracks = tracks, variables = SL._inputs(GEDI.Quality(), g)))
+        @test count(SL._mask(GEDI.Quality(), cols)) == nrow(q)
+        @test_throws ArgumentError SL._mask(GEDI.Quality(), select(cols, Not(:l2_algrun)))
+        close(t)
     end
 
     @testset "partitioned map" begin
@@ -818,11 +943,11 @@ end
         g = SL.granule(GLAH14_fn)
         mt = collect(SL.table(g))
         s0 = sum(skipmissing(mt.height))
-        map!(SaturationCorrect(), mt)
+        map!(ICESat.SaturationCorrect(), mt)
         @test sum(skipmissing(mt.height)) != s0
 
         n0 = length(mt.height)
-        filter!(ICESatQuality(), mt)
+        filter!(ICESat.Quality(), mt)
         @test length(mt.height) < n0
     end
 
@@ -833,10 +958,43 @@ end
         # wrong verb for the kind of op → no method (filter wants a Filter, map a Transform)
         g = SL.granule(GLAH14_fn)
         @test_throws MethodError filter(ToEGM2008(), SL.table(g))
-        @test_throws MethodError map(ICESatQuality(), SL.table(g))
+        @test_throws MethodError map(ICESat.Quality(), SL.table(g))
         # product-bound op on a non-ICESat granule → applicability error
         gedi = SL.granule(GEDI02_fn)
-        @test_throws ArgumentError map(TopexToWGS84(), SL.table(gedi))
-        @test_throws ArgumentError filter(ICESatQuality(), SL.table(gedi))
+        @test_throws ArgumentError map(ICESat.TopexToWGS84(), SL.table(gedi))
+        @test_throws ArgumentError filter(ICESat.Quality(), SL.table(gedi))
+    end
+end
+
+@testset "explore keys" begin
+    fn = joinpath(mktempdir(), "keys.h5")
+    h5open(fn, "w") do f
+        f["x"] = [1.0, 2.0, 3.0]
+    end
+    # Move down to the dataset, select it with Space, then press `key`
+    terminal(key) = REPL.Terminals.TTYTerminal(
+        "xterm", (s = Base.BufferStream(); write(s, "\e[B", " ", key); s), IOBuffer(), IOBuffer())
+    nfiles() = HDF5.API.h5f_get_obj_count(HDF5.API.H5F_OBJ_ALL, HDF5.API.H5F_OBJ_FILE)
+    H = SpaceAltimetry.H5Tables
+    # The test terminal cannot enter raw mode, which TerminalMenus warns about
+    Base.CoreLogging.with_logger(Base.CoreLogging.NullLogger()) do
+        h5open(fn, "r") do f
+            # Enter and q keep the selection
+            @test H.select(f; term = terminal("\r")) == (["x"], Pair{Symbol,String}[])
+            @test H.select(f; term = terminal("q")) == (["x"], Pair{Symbol,String}[])
+            # Ctrl-C cancels
+            @test_throws InterruptException H.select(f; term = terminal("\x03"))
+            @test isnothing(H._EXPLORER_CTX[])
+        end
+        # explore closes the file it opened when you cancel
+        n = nfiles()
+        @test_throws InterruptException explore(fn; term = terminal("\x03"))
+        @test nfiles() == n
+        t = explore(fn; term = terminal("\r"))
+        @test DataFrame(t).x == [1.0, 2.0, 3.0]
+        close(t)
+        g = SpaceAltimetry.granule(ATL08_fn)
+        @test_throws InterruptException SpaceAltimetry.explore(g; term = terminal("\x03"))
+        @test nfiles() == n
     end
 end

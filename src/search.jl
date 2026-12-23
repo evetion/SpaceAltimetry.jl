@@ -11,9 +11,14 @@ prefix(::Mission{:ICESat2}) = "ATL"
 prefix(::Mission{:GEDI}) = "GEDI"
 mission(::Mission{T}) where {T} = T
 
-_fix_gedi_id(id::Nothing) = nothing
-_fix_gedi_id(id::String) = first(splitext(id))
-_fix_gedi_id(id::Vector{String}) = _fix_gedi_id.(id)
+# CMR's producer granule id has no extension for GEDI version 2 and earlier,
+# but keeps `.h5` from version 3 on.
+_fix_gedi_id(id::Nothing, version) = nothing
+function _fix_gedi_id(id::String, version)
+    stem = first(splitext(id))
+    return version >= 3 ? stem * ".h5" : stem
+end
+_fix_gedi_id(id::Vector{String}, version) = _fix_gedi_id.(id, version)
 
 const earthdata_url = "https://cmr.earthdata.nasa.gov/search/granules.umm_json_v1_6_4"
 
@@ -22,12 +27,15 @@ const earthdata_url = "https://cmr.earthdata.nasa.gov/search/granules.umm_json_v
     search(:GEDI02_A, "002")  # searches *all* GEDI v2 granules
 
 Search granules for a given mission and bounding box.
+
+For GEDI the default is version 3 (released 2026); pass `version = 2` for the
+version 2 products.
 """
 function search(
     m::Mission{:GEDI},
     product::Symbol = :GEDI02_A;
     extent::Extent = world,
-    version::Int = 2,
+    version::Int = 3,
     before::Union{Nothing,DateTime} = nothing,
     after::Union{Nothing,DateTime} = nothing,
     id::Union{Nothing,String,Vector{String}} = nothing,
@@ -35,7 +43,7 @@ function search(
 )::Vector{GEDI_Granule}
     startswith(string(product), prefix(m)) || throw(ArgumentError("Wrong product $product for $(mission(m)) mission."))
 
-    id = _fix_gedi_id(id)
+    id = _fix_gedi_id(id, version)
 
     granules =
         earthdata_search(
@@ -160,6 +168,14 @@ function search(gg::Vector{<:Granule}, product::Symbol; kwargs...)
     search(gg, kwargs...)
 end
 
+"""
+    parse_polygon(polygons, T = Float64)
+
+Parse the `polygons` of a CMR JSON granule entry into nested vectors of
+polygons, rings and points. CMR writes each ring as one string of `lat lon`
+pairs, and the points keep that `[lat, lon]` order. [`footprint`](@ref) returns
+them as a GeoInterface multipolygon of `[lon, lat]` points.
+"""
 function parse_polygon(polygons, T = Float64)
     o = Vector{Vector{Vector{Vector{T}}}}()
     for polygon in polygons
@@ -168,7 +184,7 @@ function parse_polygon(polygons, T = Float64)
             ro = Vector{Vector{T}}()
             c = map(Base.Fix1(parse, T), split(ring, " "))
             for i = 1:2:length(c)
-                push!(ro, [c[i], c[i+1]])  # correct?
+                push!(ro, [c[i], c[i+1]])  # `[lat, lon]`, as CMR gives them
             end
             push!(po, ro)
         end
@@ -181,6 +197,9 @@ function parse_cmr_json(r)
     data = JSON3.read(r.body)
     map(granule_info, get(get(data, "feed", Dict()), "entry", []))
 end
+
+# Whether a response has an error status, the rule of `HTTP.iserror`, which HTTP.jl 2 removed.
+iserror(r) = r.status >= 300 && !(r.status in (301, 302, 303, 307, 308))
 
 function parse_cmr_error(r)
     try
@@ -261,16 +280,17 @@ function earthdata_search(;
 
     qurl = umm ? earthdata_url : replace(earthdata_url, "umm_json_v1_6_4" => "json")
     r = HTTP.get(qurl, query = q, verbose = verbose, status_exception = false)
-    HTTP.iserror(r) && error(parse_cmr_error(r))
+    iserror(r) && error(parse_cmr_error(r))
     parsef = umm ? parse_cmr_ummjson : parse_cmr_json
     cgranules = parsef(r)
     granules = Vector{NamedTuple}()
     append!(granules, cgranules)
-    while !(length(cgranules) < page_size) && haskey(Dict(r.headers), "CMR-Search-After") && all_pages
+    # CMR sends this header in lowercase, so look it up ignoring case
+    while !(length(cgranules) < page_size) && !isempty(HTTP.header(r, "CMR-Search-After")) && all_pages
         @warn "Found more than $page_size granules, requesting another $page_size..."
-        v = get(Dict(r.headers), SubString("CMR-Search-After"), "")
+        v = HTTP.header(r, "CMR-Search-After")
         r = HTTP.get(qurl, query = q, ["CMR-Search-After" => v], verbose = verbose, status_exception = false)
-        HTTP.iserror(r) && error(parse_cmr_error(r))
+        iserror(r) && error(parse_cmr_error(r))
         cgranules = parsef(r)
         append!(granules, cgranules)
     end

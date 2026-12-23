@@ -1,3 +1,17 @@
+"""
+    Variable(name::Symbol, path::String, eltype::Type, f = identity)
+
+A column of a table, read from the HDF5 dataset at `path` (relative to the
+track group for multi-track products) and named `name`. `eltype` is the
+element type of the dataset, and `f` is an optional transform applied at read
+time, such as [`ToBool`](@ref) or [`ToDateTime`](@ref).
+
+```julia
+vars = SpaceAltimetry.default_variables(g)
+push!(vars, Variable(:slope, "land_segments/terrain/terrain_slope", Float32))
+t = table(g; variables = vars)
+```
+"""
 Base.@kwdef struct Variable
     name::Symbol
     path::String
@@ -6,9 +20,19 @@ Base.@kwdef struct Variable
     inner::Int=1
     outer::Int=1
 end
+# TODO: drop `eltype` from this constructor. `make_variable` replaces it with the
+# type stored in the file, which `_h5read` reads in, so the declared type is unused.
 Variable(name::Symbol, path::String, T::Type, f = identity) =
     Variable(name = name, path = path, eltype = T, f = f)
 
+"""
+    Attribute(name::Symbol, attribute::String, f::Function = identity)
+
+A constant column named `name`, read from the HDF5 attribute `attribute` of the
+table's group (the track group for multi-track products), converted with `f`,
+and repeated for every row. To read it from another group, use the keyword form,
+as in `Attribute(name = :level, group = "/", attribute = "level")`.
+"""
 Base.@kwdef struct Attribute
     name::Symbol
     group::String
@@ -63,24 +87,44 @@ end
 
 # ─── Transform types (specs resolved at build time into 1-arg closures) ────────
 
-# Convert delta_time to DateTime using an epoch dataset in the file
+"""
+    ToDateTime(epoch_path::String, offset::Float64)
+
+Transform for a [`Variable`](@ref): convert seconds since an epoch to
+`DateTime`. The epoch, in seconds since 1970, is the first value of the dataset
+at `epoch_path` plus `offset`.
+"""
 struct ToDateTime
     epoch_path::String
     offset::Float64
 end
 
-# Convert delta_time to DateTime using a constant offset
+"""
+    ToDateTimeConst(offset::Float64)
+
+Transform for a [`Variable`](@ref): convert seconds since an epoch to
+`DateTime`, with the epoch given as `offset` seconds since 1970.
+"""
 struct ToDateTimeConst
     offset::Float64
 end
 
-# Convert to Bool (nonzero → true)
+"""
+    ToBool()
+
+Transform for a [`Variable`](@ref): convert values to `Bool`, where nonzero is
+`true`.
+"""
 struct ToBool end
 
-# Invert Bool (0 → true, nonzero → false)
+"""
+    InvertBool()
+
+Transform for a [`Variable`](@ref): convert values to `Bool`, where zero is
+`true` and nonzero is `false`. Useful for quality flags where 0 means good.
+"""
 struct InvertBool end
 
-# Slice a specific row from a 2D dataset.
 # At read time, performs `data[row, :]`, collapsing Julia axis 1
 # (the HDF5 fast axis) and keeping Julia axis 2 (the HDF5 slow axis).
 # The result is a 1D vector of length `size(data, 2)`.
@@ -88,11 +132,24 @@ struct InvertBool end
 # For dimension resolution, see `apply_transform_dims(::SliceRow, vdims)`:
 # the sliced axis is dropped while the remaining axis still participates
 # in the global dimension context.
+"""
+    SliceRow(row::Int)
+
+Transform for a [`Variable`](@ref): read one row of a 2D dataset, as
+`data[row, :]` in Julia's axis order, which gives one value per element of the
+other axis.
+"""
 struct SliceRow
     row::Int
 end
 
-# Expand segment-level data to photon-level using a counts dataset (count2index)
+"""
+    ExpandDims(counts_path::String)
+
+Transform for a [`Variable`](@ref): repeat each value of a segment-level
+dataset as often as the count of that segment in the dataset at `counts_path`
+(relative to the track group), so it lines up with photon-level data.
+"""
 struct ExpandDims
     counts_path::String
 end
@@ -120,14 +177,45 @@ function (nd::NodataRange)(data::AbstractArray)
     return T[nd.lo <= v <= nd.hi ? v : missing for v in data]
 end
 
+# Columns are given as `Variable`/`Attribute` specs (with a transform), or as
+# untransformed `name => path` pairs; for an attribute the path is "group/attribute".
+const VariableSpec = Union{Variable,Pair{Symbol,<:AbstractString}}
+const AttributeSpec = Union{Attribute,Pair{Symbol,<:AbstractString}}
+
 _as_variable(v::Variable) = v
 _as_variable(p::Pair{Symbol,<:AbstractString}) =
     Variable(name = first(p), path = String(last(p)))
 
+_as_attribute(a::Attribute) = a
+function _as_attribute(p::Pair{Symbol,<:AbstractString})
+    path = last(p)
+    group, attribute = occursin('/', path) ? rsplit(path, "/", limit = 2) : ("", path)
+    return Attribute(name = first(p), group = String(group), attribute = String(attribute))
+end
+
+"""
+    H5Table(file; vars, attrs=[], include_dimensions=false, include_references=false)
+    H5Table(filename; kwargs...)
+
+A table of the datasets `vars` of an HDF5 `file`, for any HDF5 layout. Each
+item of `vars` is a [`Variable`](@ref), or a `name => path` pair for a dataset
+without a transform. Each item of `attrs` is an [`Attribute`](@ref), or a
+`name => "group/attribute"` pair. An attribute without a group, such as
+`Attribute(name, attribute)` or `name => "/attribute"`, is read from the root
+group. An attribute becomes a column with the same value in each row.
+
+The table implements the Tables.jl interface, and reads a column only when you
+use it. Values that the file marks as no data (`_FillValue`, `valid_range`)
+become `missing`. Datasets with more than one dimension are flattened to
+columns of the same length. With `include_dimensions` or `include_references`,
+the table also reads the dimension scales or the referenced datasets of `vars`.
+
+The table keeps the HDF5 file open. Call `close(t)` when you are done with it.
+"""
 function H5Table(
     source;
-    vars::AbstractVector,
-    attrs::Vector{Pair{Symbol,String}} = Pair{Symbol,String}[],
+    vars::AbstractVector{<:VariableSpec},
+    attrs::AbstractVector{<:AttributeSpec} = Pair{Symbol,String}[],
     include_dimensions::Bool = false,
     include_references::Bool = false,
     nrow::Union{Int,Nothing} = nothing,
@@ -208,12 +296,14 @@ function H5Table(
     end
 
     attribute_structs = Attribute[]
-    for (name, path) in attrs
-        group, attribute = rsplit(path, "/", limit = 2)
+    for spec in attrs
+        a = _as_attribute(spec)
+        # An attribute without a group belongs to the root group
+        group = isempty(a.group) ? "/" : a.group
         obj_id = HDF5.API.h5o_open(file, group, HDF5.API.H5P_DEFAULT)
-        attr_id = HDF5.API.h5a_open(obj_id, attribute, HDF5.API.H5P_DEFAULT)
+        attr_id = HDF5.API.h5a_open(obj_id, a.attribute, HDF5.API.H5P_DEFAULT)
         attr_obj = HDF5.Attribute(attr_id, file)
-        attribute = Attribute(name, group, attribute, Base.Fix2(Fill, nrow), eltype(attr_obj))
+        attribute = Attribute(a.name, group, a.attribute, a.f, eltype(attr_obj))
         close(attr_obj)
         HDF5.API.h5o_close(obj_id)
         push!(attribute_structs, attribute)
@@ -222,13 +312,11 @@ function H5Table(
 end
 H5Table(fn::AbstractString; kwargs...) = H5Table(HDF5.h5open(fn, "r"); kwargs...)
 
-"""
-    H5Table(template::H5Table, track::AbstractString, old_track::AbstractString)
-
-Create a new H5Table by remapping paths from `old_track` to `track`, reusing
-the Variable/Attribute structures (masks, transforms, nrow) from `template`.
-Avoids redundant HDF5 attribute reads for identically-structured tracks.
-"""
+# H5Table(template::H5Table, track::AbstractString, old_track::AbstractString)
+#
+# Create a new H5Table by remapping paths from `old_track` to `track`, reusing
+# the Variable/Attribute structures (masks, transforms, nrow) from `template`.
+# Avoids redundant HDF5 attribute reads for identically-structured tracks.
 function H5Table(template::H5Table, track::AbstractString, old_track::AbstractString)
     prefix_old = old_track * "/"
     prefix_new = track * "/"
@@ -239,8 +327,11 @@ function H5Table(template::H5Table, track::AbstractString, old_track::AbstractSt
     # Determine nrow from the first variable's dataset length
     nrow = length(h5handle(template.f)[variable_structs[1].path])
     attribute_structs = map(template.attrs) do a
-        group = replace(a.group, prefix_old => prefix_new; count = 1)
-        Attribute(name = a.name, group = group, attribute = a.attribute, f = Base.Fix2(Fill, nrow), eltype = a.eltype)
+        # The group is often the track itself, which has no trailing "/"
+        # An absolute group ("/...") is used as written for every track
+        group = a.group == old_track ? String(track) :
+                startswith(a.group, "/") ? a.group : replace(a.group, prefix_old => prefix_new; count = 1)
+        Attribute(name = a.name, group = group, attribute = a.attribute, f = a.f, eltype = a.eltype)
     end
     return H5Table(f = template.f, vars = variable_structs, attrs = attribute_structs, nrow = nrow)
 end
@@ -270,7 +361,7 @@ function Tables.getcolumn(table::H5Table, name::Symbol)
     if !isnothing(attri)
         attr = table.attrs[attri]
         data = _h5read_attr(h5handle(table.f), attr.group, attr.attribute, attr.eltype)
-        return attr.f(data)
+        return Fill(attr.f(data), table.nrow)
     end
     throw(ArgumentError("Column $name not found"))
 end
@@ -340,6 +431,14 @@ _h5read_attr(file::HDF5.File, parent_path::String, attr_name::String) =
 
 # ─── PartitionedH5Table ───────────────────────────────────────────────────────
 
+"""
+    PartitionedH5Table
+
+A table made of one [`H5Table`](@ref) per track, as `table(g)` returns for an
+ICESat-2 or GEDI granule. It implements the Tables.jl interface as a
+partitioned table: `Tables.partitions(t)` gives the table of each track, and a
+`DataFrame(t)` holds the rows of all tracks.
+"""
 struct PartitionedH5Table
     tables::Vector{H5Table}
 end

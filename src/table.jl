@@ -108,6 +108,16 @@ function DataAPI.metadata(t::AbstractTable, k; style::Bool = false)
     end
 end
 
+"""Warn that `points` is deprecated. Called by the public `points` methods, so it
+also covers using a granule as a table, which goes through `points`."""
+function _points_depwarn()
+    Base.depwarn(
+        "`points(g)` is deprecated, use `table(g)` instead. This includes using a granule " *
+        "as a table, as in `DataFrame(g)`: use `DataFrame(table(g))`. See the migration guide.",
+        :points,
+    )
+end
+
 Tables.istable(::Type{<:Granule}) = true
 Tables.columnaccess(::Type{<:Granule}) = true
 Tables.partitions(g::Granule) = points(g)
@@ -195,10 +205,42 @@ end
 # iterate; single-track ICESat overrides `table`/`explore` directly.
 
 """
-    table(g::Granule; tracks=default_tracks(g), variables=default_variables(g))
+    default_variables(g::Granule) -> Vector{Variable}
 
-Open the granule file and return an H5Table (or PartitionedH5Table) using
-the specified variables and `default_attributes` for the granule type.
+The columns that [`table`](@ref) reads by default for granule `g`: one
+[`Variable`](@ref) per column, with a name, an HDF5 path, and an optional
+transform. The product pages list them. Give your own list to `table` with the
+`variables` keyword.
+"""
+function default_variables end
+
+"""
+    default_tracks(g::Granule) -> Tuple
+
+The tracks (beam groups) that [`table`](@ref) reads by default, such as
+`("gt1l", "gt1r", ...)` for ICESat-2. ICESat has one track, so this is empty.
+Give your own list to `table` with the `tracks` keyword.
+"""
+function default_tracks end
+
+"""
+    default_attributes(g::Granule) -> Vector{Attribute}
+
+The HDF5 attributes of each track that [`table`](@ref) adds as columns, such as
+`strong_beam`. Each [`Attribute`](@ref) gives the same value for each row of
+its track.
+"""
+function default_attributes end
+
+"""
+    table(g::Granule; tracks=default_tracks(g), variables=default_variables(g), attributes=default_attributes(g))
+
+Open the granule file and return an [`H5Table`](@ref H5Tables.H5Table) (or
+[`PartitionedH5Table`](@ref H5Tables.PartitionedH5Table)) with the columns of
+`variables` and `attributes`. An [`Attribute`](@ref) gives the same value for each
+row of a track. An attribute without a group is read from the group of its track
+(the root group for ICESat). A relative group is relative to the track group, like
+a variable path, and a group that starts with `/` is used as written.
 
 For multi-track instruments (ICESat-2, GEDI), returns a `PartitionedH5Table`.
 For single-track instruments (ICESat), returns a single `H5Table`.
@@ -208,12 +250,20 @@ when finished with the table in long-running sessions.
 """
 function table end
 
-function _h5table_for_track(file::HDF5.File, g::Granule, track::AbstractString, dvars; nrow::Union{Int,Nothing}=nothing)
+# The group of an attribute is relative to the track, like a variable path: an empty
+# group is the track group itself, and an absolute group ("/...") is used as written.
+_attribute_group(group, track) =
+    isempty(group) ? String(track) : startswith(group, "/") ? String(group) : "$track/$group"
+
+function _h5table_for_track(file::HDF5.File, g::Granule, track::AbstractString, dvars; attributes=default_attributes(g), nrow::Union{Int,Nothing}=nothing)
     vars = [
         H5Tables.Variable(name = v.name, path = "$track/$(v.path)", f = v.f, eltype = v.eltype)
         for v in dvars
     ]
-    attrs = [a.name => "$track/$(a.attribute)" for a in default_attributes(g)]
+    attrs = [
+        H5Tables.Attribute(name = a.name, group = _attribute_group(a.group, track), attribute = a.attribute, f = a.f)
+        for a in attributes
+    ]
     source = GranuleSource(g, file, String(track))
     H5Tables.H5Table(source; vars, attrs, include_dimensions=false, nrow)
 end
@@ -259,7 +309,7 @@ function _quick_nrow(file::HDF5.File, track::AbstractString, dvars)
     return nrow
 end
 
-function table(g::Granule; tracks=default_tracks(g), variables=default_variables(g))
+function table(g::Granule; tracks=default_tracks(g), variables=default_variables(g), attributes=default_attributes(g))
     file = HDF5.h5open(g.url, "r")
     tables = H5Tables.H5Table[]
     template = nothing
@@ -267,10 +317,13 @@ function table(g::Granule; tracks=default_tracks(g), variables=default_variables
     can_template = !_has_track_transform(variables)
     for track in tracks
         haskey(file, track) || continue
+        # A track group can exist without any data: an ATL08 beam without land
+        # segments only has `signal_photons`. Such a track has no rows.
+        any(v -> haskey(file, "$track/$(v.path)"), variables) || continue
         if isnothing(template)
             # Try cheap nrow detection (skips expensive resolve_global_dims for 1D data)
             nrow = _quick_nrow(file, track, variables)
-            t = _h5table_for_track(file, g, track, variables; nrow)
+            t = _h5table_for_track(file, g, track, variables; attributes, nrow)
             # Only use template optimization if no track-dependent transforms and trivial flat
             if can_template && _is_flat(t)
                 template = t
@@ -292,16 +345,6 @@ end
 
 # ─── explore(::Granule) → interactive selection with track replication ─────────
 
-"""
-    explore(g::Granule)
-
-Interactively explore the granule's HDF5 file. Select variables from any track;
-the selection is automatically replicated across all tracks.
-
-For multi-track instruments (ICESat-2, GEDI), returns a `PartitionedH5Table`.
-For single-track instruments (ICESat), returns a single `H5Table`.
-"""
-function explore end
 
 """
 Separate selected paths into track-relative (prefix stripped) and shared (root-level) paths.
@@ -320,9 +363,24 @@ function _split_track_paths(selected_paths::Vector{String}, tracks)
     return (track_paths, shared_paths)
 end
 
-function explore(g::Granule; tracks=default_tracks(g))
+"""
+    explore(g::Granule; tracks=default_tracks(g))
+
+Interactively explore the granule's HDF5 file. Select variables from any track;
+the selection is automatically replicated across all tracks.
+
+For multi-track instruments (ICESat-2, GEDI), returns a `PartitionedH5Table`.
+For single-track instruments (ICESat), returns a single `H5Table`. The keys are
+the same as for `explore(file)` of an HDF5 file.
+"""
+function explore(g::Granule; tracks=default_tracks(g), kwargs...)
     file = HDF5.h5open(g.url, "r")
-    selected_paths, selected_attrs = H5Tables.select(file)
+    selected_paths, selected_attrs = try
+        H5Tables.select(file; kwargs...)
+    catch
+        close(file)  # no table owns the file when the selection fails or is cancelled
+        rethrow()
+    end
     suffix_paths, shared_paths = _split_track_paths(selected_paths, tracks)
     shared_vars = [Symbol(split(p, "/")[end]) => p for p in shared_paths]
     tables = H5Tables.H5Table[]

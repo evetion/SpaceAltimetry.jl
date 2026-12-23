@@ -8,23 +8,20 @@ SpaceAltimetry extends H5Table with product-specific schemas via multiple dispat
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────┐
-│  SpaceAltimetry                                             │
-│  table(g::Granule) / explore(g::Granule)                │
-│  ├── default_variables(g) → schema with transforms      │
-│  ├── default_tracks(g) → track names                    │
-│  └── PartitionedH5Table (one H5Table per track)         │
-├─────────────────────────────────────────────────────────┤
-│  H5Table module (generic)                               │
-│  ├── H5Table struct (lazy column access via Tables.jl)  │
-│  ├── Dimension resolution & flattening (inner/outer)    │
-│  ├── Nodata masking (_FillValue, valid_range → missing) │
-│  ├── Transform composition (mask ∘ transform)           │
-│  ├── Categorical encoding (flag_meanings)               │
-│  └── Interactive explorer (select from tree)            │
-└─────────────────────────────────────────────────────────┘
-```
+SpaceAltimetry builds on the generic `H5Tables` module:
+
+- SpaceAltimetry reads granules with `table(g)` and `explore(g)`:
+  - `default_variables(g)` gives the columns and their transforms.
+  - `default_tracks(g)` gives the names of the tracks.
+  - The result is a `PartitionedH5Table`, with one `H5Table` per track. ICESat
+    granules have no tracks, so for ICESat the result is one `H5Table`.
+- `H5Tables` reads any HDF5 file, without knowledge of the products:
+  - An `H5Table` reads a column only when you use it, through Tables.jl.
+  - It flattens datasets with more than one dimension to columns.
+  - It changes no-data values (`_FillValue`, `valid_range`) to `missing`.
+  - It applies the transform of a variable after the no-data mask.
+  - It reads flag datasets with `flag_meanings` as categorical columns.
+  - `explore` lets you select datasets from a tree in the terminal.
 
 ## Two Levels of API
 
@@ -37,7 +34,7 @@ file = h5open("any_file.h5", "r")
 t = H5Table(file; vars=[:lat => "data/latitude", :lon => "data/longitude"])
 ```
 
-Returns an `H5Table` implementing Tables.jl — columns are read lazily on access.
+Returns an [`H5Table`](@ref SpaceAltimetry.H5Tables.H5Table) implementing Tables.jl — columns are read lazily on access.
 Nodata values (`_FillValue`, `valid_range`) are automatically converted to `missing`.
 Dimension scales are resolved to determine how multi-dimensional variables flatten.
 Because reads are lazy, the underlying HDF5 file handle stays open; call
@@ -46,12 +43,12 @@ Because reads are lazy, the underlying HDF5 file handle stays open; call
 ### Level 2: Granule-aware (schema via dispatch)
 
 ```julia
-g = granule("ATL08_20201121151145_08920913_006_01.h5")
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 t = table(g)   # → PartitionedH5Table (one H5Table per track)
 df = DataFrame(t)
 ```
 
-`table(g)` calls `default_variables(g)` and `default_tracks(g)` internally,
+[`table(g)`](@ref table) calls [`default_variables(g)`](@ref SpaceAltimetry.default_variables) and [`default_tracks(g)`](@ref SpaceAltimetry.default_tracks) internally,
 prefixes paths with each track name, and applies transforms (ToBool, ToDateTime, etc.).
 
 ## Nodata Handling
@@ -72,10 +69,10 @@ This replaces the old `FillNaN`/`ClampNaN` approach — no NaN pollution in your
 Transforms convert raw HDF5 data into useful types. They are composed with
 the nodata mask at construction time: `f = transform ∘ mask`.
 
-Pass transforms on the `Variable` spec itself:
+Pass transforms on the [`Variable`](@ref) spec itself:
 
 ```julia
-t = H5Table(file; vars=[
+t = SpaceAltimetry.H5Tables.H5Table(file; vars=[
     Variable(:quality, "data/quality_flag", Int8, InvertBool()),
     Variable(:time, "data/delta_time", Float64, ToDateTimeConst(0.0)),
 ])
@@ -83,11 +80,11 @@ t = H5Table(file; vars=[
 
 | Transform | Purpose | Example |
 |:---|:---|:---|
-| `ToBool()` | Nonzero → true | Flag fields |
-| `InvertBool()` | Zero → true | Quality flags (0 = good) |
-| `ToDateTime(path, offset)` | Float → DateTime | delta_time + GPS epoch |
-| `ToDateTimeConst(offset)` | Float → DateTime | delta_time + constant |
-| `SliceRow(n)` | Extract row from 2D | Multi-confidence arrays |
+| [`ToBool()`](@ref ToBool) | Nonzero → true | Flag fields |
+| [`InvertBool()`](@ref InvertBool) | Zero → true | Quality flags (0 = good) |
+| [`ToDateTime(path, offset)`](@ref ToDateTime) | Float → DateTime | delta_time + GPS epoch |
+| [`ToDateTimeConst(offset)`](@ref ToDateTimeConst) | Float → DateTime | delta_time + constant |
+| [`SliceRow(n)`](@ref SliceRow) | Extract row from 2D | Multi-confidence arrays |
 
 Transforms operate on raw data; the mask adds `missing` where sentinels existed:
 
@@ -109,18 +106,18 @@ lower-dimensional variables to match the global shape:
 
 ## Interactive Explorer
 
-`explore()` provides a terminal-based tree browser for any HDF5 file:
+[`explore()`](@ref SpaceAltimetry.H5Tables.explore(::SpaceAltimetry.H5Tables.HDF5.File)) provides a terminal-based tree browser for any HDF5 file:
 
 ```julia
 # Generic:
 t = explore(file)        # → H5Table with selected variables
 
 # Granule-aware (replicates across tracks):
-g = granule("ATL08_20201121151145_08920913_006_01.h5")
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 t = explore(g)           # → PartitionedH5Table
 ```
 
-Keys: Space (select), d (auto-dimensions), r (auto-references), q (confirm).
+For how to select datasets, see [Explore interactively](../guides/variables.md#explore-interactively).
 
 ## Extending for New Products
 

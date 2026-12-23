@@ -1,6 +1,6 @@
 # ATL06 — Land Ice Height
 
-Version 5 — [User Guide](https://nsidc.org/sites/default/files/documents/user-guide/atl06-v006-userguide.pdf) · [ATBD](https://icesat-2.gsfc.nasa.gov/sites/default/files/page_files/ICESat2_ATL06_ATBD_r006.pdf)
+Version 7 — [User Guide](https://nsidc.org/sites/default/files/documents/user-guide/atl06-v007-userguide.pdf) · [ATBD](https://nsidc.org/sites/default/files/documents/technical-reference/icesat2_atl06_atbd_v007.pdf)
 
 ```@setup atl06
 using SpaceAltimetry
@@ -39,7 +39,7 @@ ATL06 provides along-track land ice surface heights at 40 m segment resolution.
 ```julia
 using SpaceAltimetry, DataFrames
 
-g = granule("ATL06_20220404104324_01881512_006_02.h5")
+g = granule("ATL06_20220404104324_01881512_007_01.h5")
 t = table(g)
 df = DataFrame(t)
 ```

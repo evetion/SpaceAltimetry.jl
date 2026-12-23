@@ -7,7 +7,7 @@
 
 # SpaceAltimetry
 
-SpaceAltimetry.jl searches, downloads, and reads spaceborne lidar data
+SpaceAltimetry.jl (previously SpaceLiDAR.jl) searches, downloads, and reads spaceborne lidar altimetry data
 from the ICESat, ICESat-2, and GEDI NASA missions. Granules are exposed as lazy
 [Tables.jl](https://github.com/JuliaData/Tables.jl)-compatible HDF5 tables, so
 you can inspect product data quickly and materialize only when you need to.
@@ -24,6 +24,7 @@ you can inspect product data quickly and materialize only when you need to.
 ```julia
 import Pkg
 Pkg.add("SpaceAltimetry")
+Pkg.add("DataFrames")  # optional; the examples below use it to materialize tables
 ```
 
 ## Search and download
@@ -46,13 +47,18 @@ g = granule(joinpath("data", granules[1].id))
 gs = SpaceAltimetry.granules("data")
 ```
 
+`search` returns the granules whose footprint polygon in NASA CMR overlaps
+`extent`. The footprint is a coarse outline of the track, so a granule can
+have no data inside a small extent. Use `InExtent` (see below) on the table of
+a downloaded granule for the exact selection.
+
 ## Read as a lazy table
 
 ```julia
 using DataFrames
 using SpaceAltimetry
 
-g = granule("ATL08_20201121151145_08920913_006_01.h5")
+g = granule("ATL08_20201121151145_08920913_007_01.h5")
 t = table(g)
 
 # Materialize when you need a DataFrame or another Tables.jl sink.
@@ -70,7 +76,7 @@ Select tracks or variables at read time:
 t = table(g; tracks = ["gt1l", "gt1r"])
 
 vars = SpaceAltimetry.default_variables(g)
-push!(vars, Variable(:slope, "land_segments/terrain/h_te_slope", Float32))
+push!(vars, Variable(:slope, "land_segments/terrain/terrain_slope", Float32))
 t = table(g; variables = vars)
 ```
 
@@ -88,7 +94,6 @@ required HDF5 columns before reading:
 
 ```julia
 using DataFrames
-using Extents
 using SpaceAltimetry
 
 g = granule("GLAH14_634_1102_001_0071_0_01_0001.H5")
@@ -96,9 +101,9 @@ greenland = Extent(X = (-75.0, -10.0), Y = (58.0, 84.0))
 
 df = table(g) |>
     InExtent(greenland) |>
-    ICESatQuality() |>
-    SaturationCorrect() |>
-    TopexToWGS84() |>
+    ICESat.Quality() |>
+    ICESat.SaturationCorrect() |>
+    ICESat.TopexToWGS84() |>
     ToEGM2008() |>
     DataFrame
 ```

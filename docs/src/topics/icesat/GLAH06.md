@@ -1,4 +1,4 @@
-# GLAH06 — Land Ice Elevation
+# GLAH06 — Global Elevation
 
 Version 34 — [User Guide](https://nsidc.org/sites/nsidc.org/files/MULTI-GLAH01-V033-V034-UserGuide.pdf) · [ATBD](https://eospso.nasa.gov/sites/default/files/atbd/ATBD-GLAS-02.pdf)
 
@@ -52,11 +52,23 @@ g = dummy(ICESat_Granule{:GLAH06}) # hide
 vars_table(SpaceAltimetry.default_variables(g)) # hide
 ```
 
+The file stores `longitude` from 0° to 360°, and `table` gives it as stored. The
+other missions and `Extent` use −180° to 180°. To shift the longitudes, for
+example before [`InExtent`](@ref) with negative longitudes, use
+[`ToLongitude180`](@ref) as an operation, or as the transform of your own
+`longitude` variable:
+
+```julia
+df = table(g) |> ToLongitude180() |> DataFrame
+
+lon = Variable(:longitude, "Data_40HZ/Geolocation/d_lon", Float64, ToLongitude180())
+```
+
 ## Coordinate System
 
 !!! warning "TOPEX/Poseidon ellipsoid"
     ICESat data uses the TOPEX/Poseidon ellipsoid, NOT WGS84.
-    Call `topex_to_wgs84!(df)` to convert heights to WGS84.
+    Call [`topex_to_wgs84!`](@ref)`(df)` to convert heights to WGS84.
 
 Heights must be corrected for saturation *before* reprojection:
 

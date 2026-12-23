@@ -1,6 +1,6 @@
 # ATL12 — Ocean Surface Height
 
-Version 5 — [User Guide](https://nsidc.org/sites/default/files/documents/user-guide/atl12-v006-userguide.pdf) · [ATBD](https://icesat-2.gsfc.nasa.gov/sites/default/files/page_files/ICESat2_ATL12_ATBD_r006.pdf)
+Version 7 — [User Guide](https://nsidc.org/sites/default/files/documents/user-guide/atl12-v007-userguide.pdf) · [ATBD](https://nsidc.org/sites/default/files/documents/technical-reference/icesat2_atl12_atbd_v007.pdf)
 
 ```@setup atl12
 using SpaceAltimetry
@@ -39,7 +39,7 @@ ATL12 provides along-track sea surface heights.
 ```julia
 using SpaceAltimetry, DataFrames
 
-g = granule("ATL12_20220404110409_01891501_006_02.h5")
+g = granule("ATL12_20220404110409_01891501_007_02.h5")
 t = table(g)
 df = DataFrame(t)
 ```

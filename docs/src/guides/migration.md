@@ -1,34 +1,55 @@
-# Migration Guide: `points()` → `table()`
+# Migration to v0.5
 
 ## Overview
 
-The `table()` function replaces `points()` as the primary data reading interface.
-The key difference: **`table()` gives you raw data with `missing` for nodata —
-all filtering and transforms are your responsibility.**
+The [`table()`](@ref table) function replaces [`points()`](@ref points) for reading data since v0.5. `points()` is
+deprecated, and so is using a granule as a table (`DataFrame(g)`), which calls
+`points()`. Use `DataFrame(table(g))` instead.
 
-## Quick Migration Table
+## Why `table()` replaces `points()`
+
+`points(g)` read all its columns from the file at once, and it made choices
+for you. For example, for GEDI it removed the shots of low quality, and for
+ICESat it converted the heights to another ellipsoid. Your code did not show
+these steps, and the columns were fixed.
+
+`table(g)` reads a column only when you use it. It gives the values as the file
+stores them, with `missing` where the file has no data. You choose the columns
+with `variables` (see [Selecting variables](variables.md)). You apply filters
+and transforms yourself, as [operations](operations.md), so each step is
+visible in your code. For example, to get the good-quality GEDI shots:
+
+```julia
+# Old: points removed the low-quality shots for you
+df = DataFrame(points(g))
+
+# New: the quality filter is a step in your code
+df = table(g) |> GEDI.Quality() |> DataFrame
+```
+
+## Quick migration table
 
 | Old | New |
 |:----|:----|
 | `points(g)` | `table(g)` |
-| `points(g; canopy=true)` | `table(g; variables=atl08_canopy_variables())` |
+| `points(g; canopy=true)` | `table(g; variables=SpaceAltimetry.atl08_canopy_variables())` |
 | `points(g; ground=true, canopy=true)` | Two calls + vcat |
 | `points(g; tracks=["gt1l"])` | `table(g; tracks=["gt1l"])` |
 
-## What Changed
+## What changed
 
 ### No automatic filtering (GEDI)
 
 ```julia
-# Old: points() applied L3 quality filter, returned ~150k rows
+# Old: points() removed the low-quality shots
 p = points(g)
 
-# New: table() returns ALL footprints (~600k rows)
-t = table(g)
-df = DataFrame(t)
-# Filter yourself:
-filter!(row -> row.quality && row.surface, df)
+# New: table() returns all shots; apply the same filter as an operation
+df = table(g) |> GEDI.Quality() |> DataFrame
 ```
+
+[`GEDI.Quality`](@ref) applies the same checks as `points(g)`. Filtering on the
+`quality` and `surface` columns alone gives a different set of shots.
 
 ### No automatic reprojection (ICESat)
 
@@ -44,6 +65,10 @@ icesat_saturation_correct!(df)
 topex_to_wgs84!(df)
 ```
 
+With a `bbox`, `points()` also shifted the ICESat longitudes from 0° to 360°, as
+the files store them, to −180° to 180°. `table()` gives them as stored. To shift them, use
+[`ToLongitude180`](@ref), as in `table(g) |> ToLongitude180() |> DataFrame`.
+
 ### No classification column (ATL08/GEDI)
 
 ```julia
@@ -52,7 +77,7 @@ p = points(g; canopy=true)
 p[1].classification  # "high_canopy"
 
 # New: no classification column
-t = table(g; variables=atl08_canopy_variables())
+t = table(g; variables=SpaceAltimetry.atl08_canopy_variables())
 ```
 
 ### Track information
@@ -80,7 +105,7 @@ p = points(g; tracks=["gt1l", "gt2l"])
 t = table(g; tracks=["gt1l", "gt2l"])
 ```
 
-## ICESat Full Pipeline
+## ICESat full pipeline
 
 Replicating the old `points(g)` behavior for ICESat:
 
@@ -106,23 +131,20 @@ df.quality = q
 filter!(:quality => identity, df)
 ```
 
-## GEDI Full Pipeline
+## GEDI full pipeline
 
 Replicating the old `points(g)` behavior for GEDI:
 
 ```julia
 g = granule("GEDI02_A_2019242104318_O04046_01_T02343_02_003_02_V002.h5")
-t = table(g)
-df = DataFrame(t)
 
-# Apply basic quality filter (old points did this automatically)
-filter!(df) do row
-    !ismissing(row.quality) && row.quality &&
-    !ismissing(row.surface) && row.surface
-end
+# The same quality filter that points(g) applied
+df = table(g) |> GEDI.Quality() |> DataFrame
 ```
 
-## `points()` Still Works
+## `points()` still works
 
-The old `points()` function is still available and unchanged — it still applies
-all its built-in filtering and transforms. But new code should use `table()`.
+`points()` is deprecated. It still works and returns the same data as before.
+Julia shows the deprecation warning only when it runs with `--depwarn=yes`, as
+`Pkg.test` does. A future release removes `points()`, so use `table()` in new
+code.

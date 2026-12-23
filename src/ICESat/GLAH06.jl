@@ -1,6 +1,9 @@
 """
     points(g::ICESat_Granule{:GLAH06}, step=1, bbox::Union{Nothing,Extent} = nothing)
 
+!!! warning "Deprecated"
+    `points` is deprecated, use [`table`](@ref) instead. See the migration guide.
+
 Retrieve the points for a given ICESat GLAH06 (Land Ice) granule as a list of namedtuples
 The names of the tuples are based on the following fields:
 
@@ -23,6 +26,7 @@ function points(
     step = 1,
     bbox::Union{Nothing,Extent} = nothing,
 )
+    _points_depwarn()
 
     HDF5.h5open(granule.url, "r") do file
         if !isnothing(bbox)
@@ -127,7 +131,3 @@ end
 function default_attributes(::ICESat_Granule{:GLAH06})
     Attribute[]
 end
-
-# Attitude quality column for `ICESatQuality` (GLAH06 names it `:sigma_att_flg`).
-_attitude_variable(::ICESat_Granule{:GLAH06}) =
-    Variable(:sigma_att_flg, "Data_40HZ/Quality/sigma_att_flg", Int8)

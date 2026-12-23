@@ -18,8 +18,8 @@
 #     kept in the result.
 #   * `_inputs` is *granule-dispatched*: generic operations specialise on the
 #     abstract `Granule`, product-bound ones on their concrete granule (e.g.
-#     `TopexToWGS84` only on `ICESat_Granule`). Inapplicable `(op, granule)`
-#     pairs hit the default method, which throws an applicability error.
+#     `ICESat.TopexToWGS84` only on `ICESat_Granule`). Inapplicable
+#     `(op, granule)` pairs hit the default method, which throws an error.
 #
 # Operation definitions live next to the code they relate to: generic ones with
 # the geoid kernels (`geoid.jl`) or here (`InExtent`); product-bound ones in the
@@ -40,21 +40,30 @@
 # materialize) or any materialized table. The mutating verbs require an
 # already-materialized, mutable table.
 
+"""
+    abstract type Operation
+
+An operation changes a table. A [`Filter`](@ref) removes rows, and a
+[`Transform`](@ref) changes the values in columns. Apply an operation with a pipe,
+as in `table(g) |> op |> DataFrame`, or with [`filter`](@ref) and [`map`](@ref).
+See the Operations guide for the list of operations.
+"""
 abstract type Operation end
 
 """
     abstract type Filter <: Operation
 
-An [`Operation`](@ref) that masks rows. Used via [`filter`](@ref)/[`filter!`].
-Implements the internal `_mask(op, cols)::BitVector`.
+An [`Operation`](@ref) that removes rows. Apply it with a pipe, or with
+[`filter`](@ref) and [`filter!`](@ref). Implements the internal
+`_mask(op, cols)::BitVector`.
 """
 abstract type Filter <: Operation end
 
 """
     abstract type Transform <: Operation
 
-An [`Operation`](@ref) that overwrites columns. Used via [`map`](@ref)/[`map!`].
-Implements the internal `_run!(op, cols)`.
+An [`Operation`](@ref) that overwrites columns. Apply it with a pipe, or with
+[`map`](@ref) and [`map!`](@ref). Implements the internal `_run!(op, cols)`.
 """
 abstract type Transform <: Operation end
 
@@ -319,8 +328,8 @@ end
 _transform!(op::Transform, t) = (foreach(c -> _run!(op, c), _containers(t)); t)
 
 # ─── generic operations ───────────────────────────────────────────────────────
-# Product-bound operations (TopexToWGS84, SaturationCorrect, ICESatQuality) live
-# in the product files; geoid-themed generic ops (ToEGM2008) live in geoid.jl.
+# Product-bound operations live in mission modules (for example,
+# `ICESat.Quality`); geoid-themed generic ops (`ToEGM2008`) live in geoid.jl.
 
 """
     InExtent(extent::Extent)
@@ -349,3 +358,29 @@ function _mask(op::InExtent, cols)
     end
     return m
 end
+
+"""
+    ToLongitude180()
+
+Transform: shift `:longitude` from 0° to 360° to -180° to 180°. ICESat files store
+longitude from 0° to 360°, while the other missions, `Extent` and [`InExtent`](@ref)
+use -180° to 180°. Longitudes that are already from -180° to 180° stay as they are.
+Generic — applies to any granule.
+
+Use it as an operation on a table, as in `table(g) |> ToLongitude180()`, or as the
+transform of a [`Variable`](@ref), which shifts the values when they are read:
+
+    Variable(:longitude, "Data_40HZ/Geolocation/d_lon", Float64, ToLongitude180())
+"""
+struct ToLongitude180 <: Transform end
+_inputs(::ToLongitude180, granule) = _point_variables(granule)[1:1]
+_longitude180(x) = !ismissing(x) && x > 180 ? x - 360 : x
+function _run!(::ToLongitude180, cols)
+    lon = Tables.getcolumn(cols, :longitude)
+    @inbounds for i in eachindex(lon)
+        lon[i] = _longitude180(lon[i])
+    end
+    return lon
+end
+H5Tables.resolve_transform(::ToLongitude180, ::HDF5.File, ::AbstractString) =
+    data -> map!(_longitude180, similar(data), data)
