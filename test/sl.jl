@@ -50,6 +50,11 @@ function write_atl08_spatial_subset(source, target, tracks, mapped_track, segmen
                 for name in ("classed_pc_flag", "classed_pc_indx", "ph_segment_id")
                     write(signal_photons, name, input["$track/signal_photons/$name"][mapping_range])
                 end
+                # The names of the classes
+                flag = input["$track/signal_photons/classed_pc_flag"]
+                for name in ("flag_meanings", "flag_values")
+                    write_attribute(signal_photons["classed_pc_flag"], name, read_attribute(flag, name))
+                end
             end
         end
     end
@@ -318,10 +323,34 @@ end
         expected_mask = segment_limits[1] .<= full_track.segment .<= segment_limits[2]
         expected_classification = full_track.classification[expected_mask]
 
-        classified = @test_logs (:warn, r"gt1r, gt2r") SL.classify(subset; tracks)
+        classified = @test_logs (:warn, r"gt1r, gt2r") match_mode = :any SL.classify(subset; tracks)
         @test length(classified) == 1
         @test only(classified).track[1] == mapped_track
         @test only(classified).classification == expected_classification
+
+        # `ICESat2.Classify` keeps the tracks without ATL08 classes, with `missing` classes
+        subset_table = SL.table(subset; tracks)
+        parts = @test_logs (:warn, r"gt1r") (:warn, r"gt2r") collect(subset_table |> ICESat2.Classify())
+        @test all(ismissing, parts[1].classification)
+        @test all(ismissing, parts[2].classification)
+        mapped = SL.table(g; tracks = [mapped_track]) |> ICESat2.Classify(g8) |> DataFrame
+        in_subset = segment_limits[1] .<= mapped.segment .<= segment_limits[2]
+        @test isequal(parts[3].classification, mapped.classification[in_subset])
+        @test nrow(DataFrame(parts)) == sum(length(p.classification) for p in parts)
+        # The metadata comes from a track with classes
+        @test DataAPI.colmetadata(subset_table |> ICESat2.Classify(), :classification, "flag_meanings") ==
+              "noise ground canopy top_of_canopy"
+        close(subset_table)
+
+        # A `DataFrame` of the result does not change the result, also when a track
+        # with classes comes before a track without classes
+        reordered = SL.table(subset; tracks = [mapped_track, "gt1r"])
+        parts = @test_logs (:warn, r"gt1r") collect(reordered |> ICESat2.Classify())
+        lengths = [length(p.classification) for p in parts]
+        @test nrow(DataFrame(parts)) == sum(lengths)
+        @test nrow(DataFrame(parts)) == sum(lengths)
+        @test [length(p.classification) for p in parts] == lengths
+        close(reordered)
     end
 
     points = SL.points(g)
@@ -1066,6 +1095,8 @@ end
     g = SL.granule(ATL12_fn)
     @test_deprecated r"use `table\(g\)`" SL.points(g)
     @test_deprecated r"use `table\(g\)`" DataFrame(g)
+    g3 = SL.granule(ATL03_fn)
+    @test_deprecated r"ICESat2.Classify" SL.classify(g3, SL.granule(ATL08_fn); tracks = ("gt1l",))
 end
 
 @testset "GEDI info helpers" begin

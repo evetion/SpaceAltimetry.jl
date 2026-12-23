@@ -197,6 +197,10 @@ end
 """
     classify(granule::ICESat2_Granule{:ATL03}, atl08::Union{ICESat2_Granule{:ATL08},Nothing} = nothing, tracks = icesat2_tracks)
 
+!!! warning "Deprecated"
+    `classify` is deprecated, use `table(granule) |> ICESat2.Classify(atl08)` instead.
+    See [`ICESat2.Classify`](@ref) and the migration guide.
+
 Like [`points(::ICESat2_Granule{:ATL03})`](@ref) but with the classification from the ATL08 dataset.
 If an ATL08 granule is not provided, we try to find it based on the ATL03 name using [`convert`](@ref SpaceAltimetry.Base.convert).
 """
@@ -205,6 +209,11 @@ function classify(
     atl08::Union{ICESat2_Granule{:ATL08},Nothing} = nothing;
     tracks = icesat2_tracks,
 )
+    Base.depwarn(
+        "`classify(g, atl08)` is deprecated, use `table(g) |> ICESat2.Classify(atl08)` instead. " *
+        "See the migration guide.",
+        :classify,
+    )
     if isnothing(atl08)
         atl08 = convert(:ATL08, granule)
     end
@@ -226,17 +235,8 @@ function classify(
             map(ftracks) do track
                 track_df = points(granule, file, track, t_offset)
                 mapping = atl03_mapping(atl08_file, track)
-
-                unique_segments = unique(mapping.segment)
-                index_map = create_mapping(track_df.segment, unique_segments)
-
                 class = CategoricalArray{String,1,Int8}(fill("unclassified", length(track_df.longitude)))
-                for i = 1:length(mapping.segment)
-                    index = get(index_map, mapping.segment[i], nothing)
-                    isnothing(index) && continue
-                    offset = mapping.index[i] - 1
-                    class[index+offset] = classification[mapping.classification[i]+1]
-                end
+                assign_classes!(class, track_df.segment, mapping, flag -> classification[flag+1])
                 merge(track_df, (classification = class,))
             end
         end
@@ -254,6 +254,56 @@ function create_mapping(dfsegment, unique_segments)
         end
     end
     index_map
+end
+
+# Set `classes[row] = decode(flag)` for each photon that ATL08 classified. `segment` is
+# the segment of each photon of a full ATL03 track, in order, and `mapping` the
+# `atl03_mapping` of that track. ATL08 gives a photon by its segment, and by its index
+# (1-based) from the first photon of that segment.
+function assign_classes!(classes, segment, mapping, decode)
+    index_map = create_mapping(segment, unique(mapping.segment))
+    for i in eachindex(mapping.segment)
+        index = get(index_map, mapping.segment[i], nothing)
+        isnothing(index) && continue
+        classes[index+mapping.index[i]-1] = decode(mapping.classification[i])
+    end
+    return classes
+end
+
+_inputs(::ICESat2.Classify, g::ICESat2_Granule{:ATL03}) = [_var(g, :segment)]
+_output_names(::ICESat2.Classify) = (:classification,)
+
+# A join comes first in the pipe, so `cols` has all photons of the track
+function _join(op::ICESat2.Classify, cols, source::GranuleSource)
+    atl08 = isnothing(op.atl08) ? convert(:ATL08, source.granule) : op.atl08
+    group = "$(source.track)/signal_photons"
+    classes = Vector{Union{Missing,String}}(missing, length(cols.segment))
+    labels = HDF5.h5open(atl08.url, "r") do file
+        if !haskey(file, group)
+            @warn "The ATL08 granule $(atl08.id) has no classes for track $(source.track), so its classification is missing."
+            return String[]
+        end
+        dataset = open_dataset(file, "$group/classed_pc_flag")
+        meanings = String.(split(read_attribute(dataset, "flag_meanings")))
+        meaning = Dict(zip(read_attribute(dataset, "flag_values"), meanings))
+        assign_classes!(classes, cols.segment, atl03_mapping(file, source.track), flag -> meaning[flag])
+        return meanings
+    end
+    return (; classification = categorical(classes; levels = labels))
+end
+
+# The classification column has the metadata of `classed_pc_flag`, from a track with classes
+function _colmetadata!(meta, op::ICESat2.Classify, source)
+    atl08 = isnothing(op.atl08) ? convert(:ATL08, _opgranule(source)) : op.atl08
+    meta[:classification] = HDF5.h5open(atl08.url, "r") do file
+        for part in Tables.partitions(source)
+            path = "$(getfield(part, :f).track)/signal_photons/classed_pc_flag"
+            haskey(file, path) || continue
+            return DataAPI.colmetadata(H5Tables.H5Table(file; vars = [:classification => path]), :classification)
+        end
+        return Dict{String,Any}()
+    end
+    return meta
 end
 
 """
