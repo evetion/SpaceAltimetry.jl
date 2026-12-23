@@ -30,14 +30,20 @@ bibliography: refs.bib
 # Summary
 
 `SpaceAltimetry.jl` is a Julia [@bezansonJuliaFreshApproach2017] package for searching, downloading, and reading spaceborne lidar data from NASA's ICESat, ICESat-2, and GEDI missions.
-It uses mission-specific granule types and product schemas to expose selected HDF5 variables as lazy [Tables.jl][@jacobquinnJuliaDataTablesjlV11302026]-compatible tables that integrate with the Julia ecosystem.
+These satellites use lidar (light detection and ranging) instruments to accurately measure the heights of the surface of the Earth, such as those of ice, trees, and terrain across the globe.
+This package finds the data files (granules) for an area and a period, downloads them, and reads their measurements as tables. It uses mission-specific granule types and product schemas to expose selected HDF5 variables as lazy Tables.jl-compatible [@jacobquinnJuliaDataTablesjlV11302026] tables that integrate with the Julia ecosystem.
+Earth science researchers and students working in Julia can thus use these datasets in their geospatial and numerical workflows.
 
 # Statement of need
 
-The lidar satellite altimetry missions by NASA, ICESat (2003-2010) [@schutzOverviewICESatMission2005], ICESat-2 (2019-) [@markusIceCloudLand2017] and GEDI (2019-) [@dubayahGlobalEcosystemDynamics2020] are of great use to the scientific community as primary sources of high precision surface height and vegetation characteristics, among others [@magruderMonitoringEarthsClimate2024].
-The data is distributed as product-specific HDF5 granules, with different tracks, variables, quality flags, and coordinate conventions. Research using these datasets commonly requires searching by product, time, and area of interest; downloading authenticated files; selecting variables and tracks; and writing subsets into local tiling schemes.
-The Python and R ecosystems have packages for (parts of) these workflows, but the Julia ecosystem does not. 
-`SpaceAltimetry.jl` fills that gap, allowing satellite altimetry data to be easily passed directly into Julia's geospatial and numerical workflows.
+The lidar satellite altimetry missions by NASA, ICESat (2003–2010) [@schutzOverviewICESatMission2005], ICESat-2 (2018–) [@markusIceCloudLand2017] and GEDI (2019–) [@dubayahGlobalEcosystemDynamics2020] are of great use to the scientific community as primary sources of high-precision surface height and vegetation characteristics, among others [@magruderMonitoringEarthsClimate2024].
+The data is distributed as product-specific HDF5 granules, with different tracks, variables, quality flags, and coordinate conventions (Figure 1). Research using these datasets commonly requires searching by product, time, and area of interest; downloading authenticated files; selecting variables and tracks; and writing subsets into local tiling schemes.
+The Python and R ecosystems have packages for (parts of) these workflows, but the Julia ecosystem does not.
+`SpaceAltimetry.jl` fills that gap, allowing satellite altimetry data to be passed directly into Julia's geospatial and numerical workflows.
+Its target audience is researchers and students in the Earth sciences, such as glaciology, forest ecology, and terrain modelling, who work in Julia.
+
+![An overview of the ICESat-2 and GEDI data](figure.png)
+*Figure 1.* (a) A typical orbit of ICESat-2 and GEDI. The thick lines over New Zealand are the granules (the data of a part of an orbit) used in b–d. (b) ICESat-2 and GEDI track patterns on the ground, showing the sparsity of the measurements. (c, d) A 3 km along-track profile from each granule: ICESat-2 ATL03 photons with their ATL08 classes, and GEDI L2A shots with the ground, the top of the canopy, and their waveforms estimated from relative height metrics.
 
 The package implements the following functionality:
 
@@ -47,7 +53,6 @@ The package implements the following functionality:
 - **Lazy tables**: `table(g)` returns an `H5Table` for single-track products (ICESat) or a `PartitionedH5Table` for multi-track products (ICESat-2, GEDI), both implementing the Tables.jl column-access interface. Columns are read lazily from HDF5, while `_FillValue` and `valid_range` metadata become Julia `missing` values, flag variables become `CategoricalVectors`, and scalar attributes are broadcast as `FillArrays`.
 - **Filtering and transformations**: Spatial and quality filtering, corrections, and geoid transformations can be chained with Julia's pipe syntax and are specialised to each product. Each operation declares the columns it needs, allowing `SpaceAltimetry.jl` to read the required HDF5 datasets once before materialisation.
 
-The package is intended for any Julia workflow using NASA satellite laser altimetry data.
 `SpaceAltimetry.jl` is especially well suited to repeated regional or global processing from local archives, while keeping outputs compatible with Julia's tabular and geospatial interfaces.
 
 # State of the field
