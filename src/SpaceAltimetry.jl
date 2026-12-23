@@ -1,7 +1,7 @@
 module SpaceAltimetry
 
 using Dates: Dates, @dateformat_str, Day, datetime2unix, unix2datetime
-using CategoricalArrays: CategoricalArrays, CategoricalArray
+using CategoricalArrays: CategoricalArrays, CategoricalArray, categorical
 using FillArrays: FillArrays, Fill
 using GeoFormatTypes
 using GeoInterface: GeoInterface, LineStringTrait, MultiPointTrait, PointTrait
@@ -48,7 +48,7 @@ export to_egm2008, to_egm2008!
 export topex_to_wgs84, topex_to_wgs84!
 export icesat_saturation_correct, icesat_saturation_correct!
 export icesat_quality
-export Operation, Filter, Transform
+export Operation, Filter, Transform, Join
 export ToEGM2008, ToLongitude180, InExtent
 export ICESat, ICESat2, GEDI
 export ICESat_Granule, ICESat2_Granule, GEDI_Granule, convert

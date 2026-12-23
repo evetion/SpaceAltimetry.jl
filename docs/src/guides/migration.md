@@ -35,6 +35,7 @@ df = table(g) |> GEDI.Quality() |> DataFrame
 | `points(g; canopy=true)` | `table(g; variables=SpaceAltimetry.atl08_canopy_variables())` |
 | `points(g; ground=true, canopy=true)` | Two calls + vcat |
 | `points(g; tracks=["gt1l"])` | `table(g; tracks=["gt1l"])` |
+| `classify(atl03, atl08)` | The operation `ICESat2.Classify(atl08)` on `table(atl03)` |
 
 ## What changed
 
@@ -79,6 +80,25 @@ p[1].classification  # "high_canopy"
 # New: no classification column
 t = table(g; variables=SpaceAltimetry.atl08_canopy_variables())
 ```
+
+### ATL08 classes of ATL03 photons
+
+`classify` is deprecated. Use the operation [`ICESat2.Classify`](@ref) as the
+first operation in a pipe on `table(g)`:
+
+```julia
+# Old: points with a classification column
+c = classify(atl03, atl08)
+
+# New: an operation that adds the classification column
+df = table(atl03) |> ICESat2.Classify(atl08) |> DataFrame
+```
+
+The classes have the names of the ATL08 file: `"noise"`, `"ground"`, `"canopy"`
+and `"top_of_canopy"`. `classify` called the last two `"low_canopy"` and
+`"high_canopy"`. A photon without a class is `missing`, which `classify` called
+`"unclassified"`. A track without ATL08 classes keeps its photons, with
+`missing` classes. `classify` left out these tracks.
 
 ### Track information
 

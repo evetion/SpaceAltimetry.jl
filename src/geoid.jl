@@ -304,3 +304,8 @@ function _run!(::ToEGM2008, cols)
         Tables.getcolumn(cols, :longitude),
         Tables.getcolumn(cols, :height))
 end
+function _colmetadata!(meta, ::ToEGM2008, source)
+    height = _describe!(meta, :height, "SpaceAltimetry converted this height to the EGM2008 geoid with ToEGM2008().")
+    haskey(height, "standard_name") && (height["standard_name"] = "height_above_geoid")
+    return meta
+end

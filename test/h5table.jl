@@ -803,7 +803,12 @@ end
         @test nrow(df) == 478
         @test df.height[1] == 2257.6730000000002
         @test metadata(df, "id") == SL.id(g)
-        @test colmetadata(df, :height) == colmetadata(t, :height)
+        # SaturationCorrect adds a sentence to the description of the height it changes
+        description = colmetadata(t, :height, "description")
+        @test startswith(colmetadata(df, :height, "description"), description * " ")
+        @test occursin("SaturationCorrect()", colmetadata(df, :height, "description"))
+        nodescription(meta) = filter(kv -> first(kv) != "description", meta)
+        @test nodescription(colmetadata(df, :height)) == nodescription(colmetadata(t, :height))
         @test colmetadata(df, :saturation_correction, "units") == "meters"
         @test !haskey(colmetadata(df, :saturation_correction), "DIMENSION_LIST")
         @test !haskey(colmetadata(df, :saturation_correction), "REFERENCE_LIST")
@@ -812,12 +817,35 @@ end
             :elev_use_flg, :attitude, :i_numPk,
         ]))
 
+        # Each transform updates the metadata of the columns that it changes
+        full = SL.table(g)
+        p = full |> ICESat.SaturationCorrect() |> ICESat.TopexToWGS84() |> ToLongitude180() |> ToEGM2008()
+        height = colmetadata(p, :height, "description")
+        @test startswith(height, colmetadata(full, :height, "description"))
+        @test all(op -> occursin(op, height), ("SaturationCorrect()", "TopexToWGS84()", "ToEGM2008()"))
+        @test occursin("TopexToWGS84()", colmetadata(p, :height_reference, "description"))
+        @test colmetadata(full, :height, "standard_name") == "height_above_reference_ellipsoid"
+        @test colmetadata(p, :height, "standard_name") == "height_above_geoid"
+        @test occursin("ToLongitude180()", colmetadata(p, :longitude, "description"))
+        @test colmetadata(full, :longitude, "valid_max") == [360.0]
+        @test (colmetadata(p, :longitude, "valid_min"), colmetadata(p, :longitude, "valid_max")) == (-180.0, 180.0)
+        @test colmetadata(p, :latitude) == colmetadata(full, :latitude)
+        # A column by its position, as for the table
+        q = full |> ICESat.Quality()
+        @test colmetadata(q, 1) == colmetadata(full, 1)
+        @test colmetadata(q, 1, "units") == colmetadata(full, 1, "units")
+        # A change to the returned metadata does not change the metadata of the pipe
+        colmetadata(q, :longitude)["valid_max"][1] = 0.0
+        colmetadata(q, :longitude, "valid_max")[1] = 0.0
+        @test colmetadata(q, :longitude, "valid_max") == [360.0]
+        close(full)
+
         close(t)
     end
 
     @testset "mission operation modules" begin
         @test Set((:Quality, :SaturationCorrect, :TopexToWGS84)) ⊆ Set(names(ICESat))
-        @test :Quality in names(ICESat2)
+        @test Set((:Quality, :Classify)) ⊆ Set(names(ICESat2))
         @test Set((:Quality, :Sensitivity)) ⊆ Set(names(GEDI))
     end
 
@@ -855,6 +883,73 @@ end
         t12 = SL.table(SL.granule(ATL12_fn); tracks = ["gt1l"])
         @test_throws ArgumentError filter(ICESat2.Quality(), t12)
         close(t12)
+    end
+
+    @testset "ICESat2.Classify" begin
+        g = SL.granule(ATL03_fn)
+        g8 = SL.granule(ATL08_fn)
+        t = SL.table(g; tracks = ["gt3l"])
+        pipeline = t |> ICESat2.Classify(g8)
+        df = DataFrame(pipeline)
+
+        # All photons stay, with only the classification column added, with the class
+        # names of the ATL08 file
+        @test nrow(df) == nrow(DataFrame(t))
+        @test setdiff(propertynames(df), propertynames(DataFrame(t))) == [:classification]
+        @test levels(df.classification) == ["noise", "ground", "canopy", "top_of_canopy"]
+        # with the metadata of the ATL08 classes
+        @test colmetadata(df, :classification, "flag_meanings") == "noise ground canopy top_of_canopy"
+        @test colmetadata(df, :classification, "long_name") == "photon land atbd classification"
+        @test colmetadata(df, :height) == colmetadata(t, :height)
+        classification_col = findfirst(==(:classification), propertynames(df))
+        @test colmetadata(pipeline, classification_col) == colmetadata(df, :classification)
+        @test colmetadata(pipeline, classification_col, "flag_meanings") == "noise ground canopy top_of_canopy"
+
+        # The same classes as `classify`, which uses other names
+        renamed = Dict(
+            "noise" => "noise",
+            "ground" => "ground",
+            "low_canopy" => "canopy",
+            "high_canopy" => "top_of_canopy",
+            "unclassified" => missing,
+        )
+        old = only(SL.classify(g, g8; tracks = ("gt3l",)))
+        @test isequal(unwrap.(df.classification), [renamed[c] for c in old.classification])
+
+        # Each class is at its photon, which ATL03 `ph_index_beg` (the row of the first
+        # photon of each segment) also gives, independent of the order of the photons
+        first_row = h5open(ATL03_fn) do file
+            Dict(zip(read(file, "gt3l/geolocation/segment_id"), read(file, "gt3l/geolocation/ph_index_beg")))
+        end
+        segment, index, flag = h5open(ATL08_fn) do file
+            map(name -> read(file, "gt3l/signal_photons/$name"), ("ph_segment_id", "classed_pc_indx", "classed_pc_flag"))
+        end
+        rows = [first_row[s] + i - 1 for (s, i) in zip(segment, index)]
+        @test levelcode.(df.classification[rows]) == flag .+ 1
+        @test count(!ismissing, df.classification) == length(rows)
+
+        # Without an ATL08 granule, `convert` finds it
+        @test isequal(DataFrame(t |> ICESat2.Classify()), df)
+
+        # The join comes first in the pipe, so a filter after it keeps the class of
+        # each photon that stays, and a filter before it is an error
+        after = t |> ICESat2.Classify(g8) |> ICESat2.Quality() |> DataFrame
+        @test nrow(after) == nrow(t |> ICESat2.Quality() |> DataFrame) < nrow(df)
+        @test_throws ArgumentError t |> ICESat2.Quality() |> ICESat2.Classify(g8)
+
+        # The tracks combine in one DataFrame
+        two = SL.table(g; tracks = ["gt1l", "gt3l"])
+        both = two |> ICESat2.Classify(g8) |> DataFrame
+        @test nrow(both) == nrow(DataFrame(two))
+        @test isequal(unwrap.(both.classification[(end - nrow(df) + 1):end]), unwrap.(df.classification))
+        close(two)
+
+        # A join needs the tracks of a table from `table(g)`, and an ATL03 granule
+        @test_throws ArgumentError collect(t) |> ICESat2.Classify(g8)
+        t8 = SL.table(g8; tracks = ["gt3l"])
+        @test_throws ArgumentError t8 |> ICESat2.Classify(g8) |> DataFrame
+        close(t8)
+        close(t)
     end
 
     @testset "GEDI.Quality" begin
