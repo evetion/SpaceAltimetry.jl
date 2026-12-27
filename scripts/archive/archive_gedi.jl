@@ -16,7 +16,7 @@ Canonical archive format:
   dropping raw `longitude`/`latitude` columns to avoid duplicating coordinates.
 - Stores `height` as the single absolute elevation in **EGM2008 (EPSG:3855)**
   using GEDI's own native `geophys_corr/geoid` (EGM2008 tide-free — fast,
-  offline, matches Proj `EPSG:3855` to <1 mm, with Proj fallback only if `geoid`
+  offline, matches Proj `EPSG:3855` to about 2 cm, with Proj fallback only if `geoid`
   is missing). Every other elevation (`elev_a{1,2,5,10}_diff`, `canopy_top_diff`,
   `dem_diff`, `rh0..rh98`) is stored **relative to `height`**, so vertical datum
   cancels out across all auxiliary elevation columns.
@@ -72,7 +72,7 @@ function gedi_archive_variables(g)
         # Primary bare-earth elevation of the selected lowest mode (m, converted to EGM2008 via native geoid).
         Variable(:height, "elev_lowestmode", Float32),
         # Native EGM2008 geoid height above WGS84 ellipsoid (m, tide-free); used for offline EGM2008 conversion
-        # (~0.8 mm match to Proj EPSG:3855) and kept (~0.5 B/row) so WGS84 ellipsoid is always recoverable.
+        # (within about 2 cm of Proj EPSG:3855) and kept (~0.5 B/row) so WGS84 ellipsoid is always recoverable.
         Variable(:geoid, "geophys_corr/geoid", Float32),
         # TanDEM-X DEM elevation at footprint (stored as `dem_diff = digital_elevation_model - height` below
         # so it is datum-independent and compresses well; used for gross-outlier sanity checks).
@@ -89,7 +89,7 @@ function gedi_archive_variables(g)
         Variable(:height_error, "elevation_bin0_error", Float32),
         Variable(:lat_error, "latitude_bin0_error", Float32),
         Variable(:lon_error, "longitude_bin0_error", Float32),
-        # Off-nadir beam elevation (rad, up to ~6 deg off-nadir) and azimuth (deg); drives slope shift.
+        # Off-nadir beam elevation (rad, up to ~6 deg off-nadir) and azimuth (rad); drives slope shift.
         Variable(:local_beam_elevation, "geolocation/local_beam_elevation", Float32),
         Variable(:local_beam_azimuth, "geolocation/local_beam_azimuth", Float32),
         # Euler orientation angles (deg) from LVLH to GEDI optical bench frame (for orbit/attitude diagnostics).
@@ -246,7 +246,7 @@ function build_column_metadata(
         "elev_a5_diff"    => ("_elev_a5",      "BEAMXXXX/geolocation/elev_lowestmode_a5",  "elev_lowestmode_a5 - elev_lowestmode (WGS84)"),
         "elev_a10_diff"   => ("_elev_a10",     "BEAMXXXX/geolocation/elev_lowestmode_a10", "elev_lowestmode_a10 - elev_lowestmode (WGS84)"),
         "canopy_top_diff" => ("_elev_highest", "BEAMXXXX/elev_highestreturn",              "elev_highestreturn - elev_lowestmode (WGS84)"),
-        "dem_diff"        => ("_dem",          "BEAMXXXX/digital_elevation_model",         "digital_elevation_model - elev_lowestmode (WGS84)"),
+        "dem_diff"        => ("_dem",          "BEAMXXXX/digital_elevation_model",         "digital_elevation_model - elev_lowestmode (WGS84), missing where the DEM has no data (-999999)"),
     )
     partial_specs = Dict(
         "yaw"        => ("_yaw",        "BEAMXXXX/geolocation/partials/YPR",       "SliceRow(1) -> Float32 (deg)"),
@@ -303,6 +303,23 @@ function build_column_metadata(
         meta[c] = entry
     end
     return meta
+end
+
+const PARTIALS = ("geolocation/partials/YPR", "geolocation/partials/dRPYTdLLA")
+
+# No data in `digital_elevation_model`; the file doesn't give it as `_FillValue`.
+const DEM_NODATA = -999999f0
+
+"""
+    incomplete_beams(granule_path) -> Vector{String}
+
+Beams whose attitude angles and partials don't have one record per shot. Some granules miss
+a record in one of the beams (e.g. O01754_04, BEAM0001), and nothing in the file tells which.
+"""
+incomplete_beams(granule_path::AbstractString) = SpaceAltimetry.HDF5.h5open(granule_path, "r") do f
+    filter(filter(startswith("BEAM"), keys(f))) do b
+        any(p -> haskey(f[b], p) && size(f[b][p], 2) != length(f[b]["shot_number"]), PARTIALS)
+    end
 end
 
 function make_wkb_points(lon::AbstractVector, lat::AbstractVector)
@@ -379,7 +396,9 @@ function build_gedi(granule_path::AbstractString)
     g = granule(granule_path)
     vars = gedi_archive_variables(g)
     attrs = gedi_archive_attributes()
-    t = table(g; variables = vars, attributes = attrs)
+    skip = incomplete_beams(granule_path)
+    isempty(skip) || @warn "$(g.id): skipped $(join(skip, ", ")), without one attitude record per shot"
+    t = table(g; tracks = filter(!in(skip), SpaceAltimetry.default_tracks(g)), variables = vars, attributes = attrs)
     df, table_meta, h5_colmeta = try
         DataFrame(t), extract_table_metadata(t, g), extract_h5_colmetadata(t)
     finally
@@ -421,7 +440,7 @@ function build_gedi(granule_path::AbstractString)
         (:_dem, :dem_diff),
     )
         df[!, dst] = Union{Float32,Missing}[
-            ismissing(v) ? missing : Float32(v - h) for (v, h) in zip(df[!, src], df.height)
+            ismissing(v) || v == DEM_NODATA ? missing : Float32(v - h) for (v, h) in zip(df[!, src], df.height)
         ]
     end
 
@@ -461,6 +480,7 @@ function build_gedi(granule_path::AbstractString)
         "bbox" => bbox,
         "nrow" => nrow(df),
     )
+    isempty(skip) || (archive_meta["skipped_beams"] = skip)
     col_meta = build_column_metadata(vars, attrs, h5_colmeta, out_cols)
     return (; df, table_meta, archive_meta, col_meta, out_cols)
 end

@@ -1,29 +1,19 @@
-#!/usr/bin/env julia
 #=
 Fetch only the parts of an ATL08 or GEDI L2A granule that the archive needs, with HTTP
-range requests, instead of downloading the whole file.
-
-    julia --project=. range_read.jl get <product> <granule id> [<out.h5>]
-    julia --project=. range_read.jl bench <product> [--n=4] [--granules=16] [--requests=128]
-                                          [--connections=8] [--seed=1] [--order=range,full] [--dir=...]
+range requests, instead of downloading the whole file. Included by `tile.jl`; see
+`range_bench.jl` to try and time it.
 
 The result is a sparse file with the size of the original, in which only the needed bytes
 are filled in, so `build_atl08` and `build_gedi` read it like the full file. ONLY the
-variables of the archive scripts can be read from it: other data reads as zeros.
+variables of the archive scripts can be read from it: other data can read as zeros.
 
 - ATL08 v007 is written with paged aggregation: the metadata is at the front of the file,
   so that is fetched first, and HDF5 itself then lists the chunks of the variables.
 - GEDI v003 has its metadata scattered over the file. The groups, object headers and chunk
   indexes are parsed here, with the beams and variables in parallel.
-
-`bench` fetches the same granules with range reads and with aria2c (as `tile.jl` does),
-and checks that both give the same table and metadata.
 =#
 
-include("tile.jl")
-
 import Downloads
-import Random
 using SpaceAltimetry: HDF5
 
 const Curl = Downloads.Curl
@@ -43,7 +33,7 @@ used for the signed urls. `slots` limits the simultaneous requests over all gran
 struct Client
     login::Downloads.Downloader
     first_login::ReentrantLock
-    logged_in::Ref{Bool}
+    tried_login::Ref{Bool}
     pool::Vector{Downloads.Downloader}
     slots::Base.Semaphore
     nrequests::Ref{Int}
@@ -66,8 +56,8 @@ function Client(; requests = 128, connections = 8)
     return Client(login, ReentrantLock(), Ref(false), pool, Base.Semaphore(requests), Ref(0), Ref(0), Ref(0))
 end
 
-"""Bytes `from:to` (zero-based, inclusive) of `url`, with the response. A request that stalls
-is stopped after 30 s; tried 5 times."""
+"""Bytes `from:to` (zero-based, inclusive) of `url`, with the response. A request is
+stopped after 120 s, or 20 s without data; tried 5 times."""
 function get_range(c::Client, downloader, url, from, to)
     # The signed urls hold a signature and the user name: never show the query.
     shown = first(split(url, '?'))
@@ -77,7 +67,7 @@ function get_range(c::Client, downloader, url, from, to)
         out = IOBuffer(; sizehint = to - from + 1)
         r = Base.acquire(c.slots) do
             c.nrequests[] += 1
-            Downloads.request(url; output = out, headers = ["Range" => "bytes=$from-$to"], downloader, throw = false, timeout = 30)
+            Downloads.request(url; output = out, headers = ["Range" => "bytes=$from-$to"], downloader, throw = false, timeout = 120)
         end
         if r isa Downloads.RequestError
             problem = "curl error $(r.code)"
@@ -109,7 +99,7 @@ end
 struct RangeFile
     client::Client
     url::String                # signed, valid for about an hour
-    io::IOStream
+    io::Base.Filesystem.File   # unbuffered, so a write to a full disk throws
     size::Int
     blocks::Dict{Int,Task}     # metadata blocks that are fetched, or being fetched
     links::Dict{UInt64,Task}   # contents of the groups, by the address of their header
@@ -121,14 +111,17 @@ function RangeFile(c::Client, url, path; n)
     open_url() = get_range(c, c.login, url, 0, n - 1)
     # Only the first granule logs in (about 10 s). The others wait for that, and then use its
     # session, at the same time.
-    first_open = c.logged_in[] ? nothing : lock(c.first_login) do
-        c.logged_in[] && return nothing
-        x = open_url()
-        c.logged_in[] = true
-        x
+    first_open = c.tried_login[] ? nothing : lock(c.first_login) do
+        c.tried_login[] && return nothing
+        try
+            open_url()
+        finally
+            # Also if it failed: the others then try at the same time, not one after another.
+            c.tried_login[] = true
+        end
     end
     data, r, total = isnothing(first_open) ? open_url() : first_open
-    io = open(path, "w+")
+    io = Base.Filesystem.open(path, JL_O_RDWR | JL_O_CREAT | JL_O_TRUNC, 0o644)
     truncate(io, total)
     f = RangeFile(c, r.url, io, total, Dict{Int,Task}(), Dict{UInt64,Task}())
     store(f, 0, data)
@@ -139,7 +132,11 @@ end
 
 # All tasks of a file are started with `@async`, thus run on one thread: a seek with a
 # write or read is never interrupted by those of another task.
-store(f::RangeFile, offset, data) = (seek(f.io, offset); write(f.io, data); nothing)
+function store(f::RangeFile, offset, data)
+    seek(f.io, offset)
+    write(f.io, data) == length(data) || error("Can't write all data, is the disk full?")
+    return
+end
 
 function fetch_range(f::RangeFile, from, to)
     c = f.client
@@ -348,7 +345,6 @@ end
 function atl08_ranges(f::RangeFile, path, paths)
     front = bytes(f, 0, min(FRONT, f.size))
     fetch_global_heaps(f, front)
-    flush(f.io)
     return HDF5.h5open(path, "r") do h
         tracks = filter(t -> startswith(t, "gt") && haskey(h[t], "land_segments"), keys(h))
         all = vcat([t * "/" * p for t in tracks for p in paths], ["ancillary_data/atlas_sdp_gps_epoch"])
@@ -388,94 +384,6 @@ function fetch_granule(c::Client, url, path)
         close(f.io)
     end
     mv(part, path; force = true)
+    rm(path * ".aria2"; force = true)    # of an earlier download of the whole file
     return path
 end
-
-# ─── Command line ─────────────────────────────────────────────────────────────
-
-"""Whether two builds are the same: all columns with their types, and the metadata."""
-function same_build(a, b)
-    names(a.df) == names(b.df) && eltype.(eachcol(a.df)) == eltype.(eachcol(b.df)) || return false
-    return isequal(a.df, b.df) && isequal(a.table_meta, b.table_meta) && isequal(a.col_meta, b.col_meta)
-end
-
-function build(product, path)
-    p = PRODUCTS[product]
-    return p.archive.has_data(path) ? p.build(path) : empty_build(product, path)
-end
-
-function bench(product; n = 4, granules = 16, requests = 128, connections = 8, seed = 1, order = "range,full", dir = mktempdir())
-    df = read_granules(archive_dir(product))
-    todo = df[Random.randperm(Random.Xoshiro(seed), nrow(df))[1:n], :]
-    # New folders, so nothing is left from an earlier run.
-    dirs = Dict(m => mktempdir(dir; prefix = "$product-$m-") for m in ("range", "full"))
-    ok = trues(n)
-    for m in split(order, ',')
-        c = Client(; requests, connections)
-        t = @elapsed if m == "range"
-            asyncmap(1:n; ntasks = granules) do i
-                try
-                    fetch_granule(c, todo.url[i], joinpath(dirs[m], todo.id[i]))
-                catch e
-                    ok[i] = false
-                    println("  FAILED ", todo.id[i], ": ", oneline(e))
-                end
-            end
-        else
-            jobs = [(; path = joinpath(dirs[m], r.id), r.url) for r in eachrow(todo)]
-            ready = download_batch(jobs, dirs[m]; downloads = 8)
-            foreach(i -> jobs[i] in ready || (ok[i] = false), 1:n)
-        end
-        mb = m == "range" ? c.nbytes[] / 1e6 : sum(filesize, readdir(dirs[m]; join = true); init = 0) / 1e6
-        @printf("%s %-5s %d granules in %.1f s: %.1f MB, %d requests, %d retries, %.1f MB/s, %.2f s/granule\n",
-            product, m, n, t, mb, m == "range" ? c.nrequests[] : n, c.nretries[], mb / t, t / n)
-    end
-    ("range" in split(order, ',') && "full" in split(order, ',')) || return all(ok)
-    same = 0
-    for i in findall(ok)
-        # Some GEDI granules can't be built from the full file either.
-        a, b = map(("range", "full")) do m
-            try
-                build(product, joinpath(dirs[m], todo.id[i]))
-            catch e
-                oneline(e)
-            end
-        end
-        if a isa String || b isa String
-            println("  CAN'T BUILD ", todo.id[i], "\n    range: ", a isa String ? a : "ok", "\n    full:  ", b isa String ? b : "ok")
-            same += isequal(a, b)
-        elseif same_build(a, b)
-            same += 1
-        else
-            println("  DIFFERENT ", todo.id[i])
-        end
-    end
-    println("$product: $same of $n granules give the same result")
-    return same == n
-end
-
-function range_main(args)
-    usage = "usage: range_read.jl get <product> <granule id> [<out.h5>] or range_read.jl bench <product> [--key=value...]"
-    length(args) >= 2 || (println(usage); return)
-    product = check_product(args[2])
-    if args[1] == "get" && length(args) >= 3
-        df = read_granules(archive_dir(product))
-        i = findfirst(==(args[3]), df.id)
-        isnothing(i) && error("$(args[3]) is not in $(granules_file(archive_dir(product)))")
-        out = length(args) >= 4 ? args[4] : joinpath(mkpath(download_dir(product)), args[3])
-        c = Client()
-        t = @elapsed fetch_granule(c, df.url[i], out)
-        @printf("%s: %.1f MB of %.1f MB, %d requests, %.1f s\n", out, c.nbytes[] / 1e6, filesize(out) / 1e6, c.nrequests[], t)
-    elseif args[1] == "bench"
-        o = options(args[3:end])
-        int(k, d) = parse(Int, get(o, k, string(d)))
-        kw = haskey(o, "dir") ? (; dir = o["dir"]) : (;)
-        ok = bench(product; n = int("n", 4), granules = int("granules", 16), requests = int("requests", 128),
-            connections = int("connections", 8), seed = int("seed", 1), order = get(o, "order", "range,full"), kw...)
-        ok || exit(1)
-    else
-        println(usage)
-    end
-end
-
-abspath(PROGRAM_FILE) == (@__FILE__) && range_main(ARGS)

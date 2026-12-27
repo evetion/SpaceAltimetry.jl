@@ -191,7 +191,8 @@ end
 function materialize!(df::DataFrame)
     for (name, col) in zip(names(df), eachcol(df))
         if col isa CategoricalArray || eltype(col) <: CategoricalValue
-            df[!, name] = String.(col)
+            # Values that aren't in the flag list of the file are missing.
+            df[!, name] = (x -> ismissing(x) ? missing : String(x)).(col)
         elseif col isa Fill
             df[!, name] = Vector(col)
         end

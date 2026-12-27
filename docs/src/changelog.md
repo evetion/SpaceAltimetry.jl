@@ -21,6 +21,8 @@
 - `gedi_l2a_canopy_variables()` without a version. Pass the product version or the granule, as in `gedi_l2a_canopy_variables(version = 3)` or `gedi_l2a_canopy_variables(g)`. Without them it still returns the version 2 variables.
 
 ### Fixed
+- The `datetime` of ICESat-2 products (ATL03, ATL06, ATL08 and ATL12) was 18 s late, because the leap seconds between GPS time and UTC were not subtracted. This also changes `SpaceAltimetry.gps_offset`.
+- `materialize!(df)` failed on a flag column with missing values, such as the `segment_watermask` of a few ATL08 granules.
 - The README and docs examples ran only with Extents.jl and DataFrames.jl added to the environment, and the README added a variable from the dataset `h_te_slope`, which doesn't exist; the ATL08 dataset is `land_segments/terrain/terrain_slope` (#117, #121).
 - `points(g)` for ATL08 version 7 failed with a `TypeError`, because version 7 stores `terrain_flg` and `ph_removal_flag` as `UInt8`.
 - The tests use version 7 ICESat-2 granules, and test that version 6 ATL03 and ATL08 granules still read.

@@ -2,7 +2,9 @@ const icesat2_tracks = ("gt1l", "gt1r", "gt2l", "gt2r", "gt3l", "gt3r")
 const classification =
     Dict(0x03 => "low_canopy", 0x02 => "ground", 0x04 => "high_canopy", 0x05 => "unclassified", 0x01 => "noise")
 const icesat_date_format = dateformat"yyyymmddHHMMSS"
-const gps_offset = 315964800
+# Seconds to add to GPS time (since 1980-01-06) for Unix time in UTC. GPS time has no leap
+# seconds, and is 18 s ahead of UTC since 2017, thus for the whole ICESat-2 mission.
+const gps_offset = 315964800 - 18
 const fill_value = 3.4028235f38
 const blacklist = readlines(joinpath(@__DIR__, "blacklist.txt"))
 const icesat2_inclination = 88.0  # actually 92, so this is 180. - 92.

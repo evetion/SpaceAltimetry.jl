@@ -25,9 +25,10 @@ args = [
     { arg = "workers", default = "4" },
     { arg = "threads", default = "1" },
     { arg = "batch", default = "16" },
-    { arg = "downloads", default = "8" },
+    { arg = "downloads", default = "16" },
+    { arg = "requests", default = "128" },
 ]
-cmd = "julia --project=. tile.jl run {{ product }} --workers={{ workers }} --threads={{ threads }} --batch={{ batch }} --downloads={{ downloads }}"
+cmd = "julia --project=. tile.jl run {{ product }} --workers={{ workers }} --threads={{ threads }} --batch={{ batch }} --downloads={{ downloads }} --requests={{ requests }}"
 
 [tasks.status]
 description = "Show the progress of a product"

@@ -6,8 +6,10 @@ filtering, so the downloaded `.h5` files are removed after tiling.
 
 - `archive_atl08.jl` and `archive_gedi.jl` turn one granule into one Parquet file and
   describe the columns.
-- `tile.jl` searches the granules, downloads them with aria2c and writes each granule
-  into the tiles it crosses.
+- `tile.jl` searches the granules, fetches them and writes each granule into the tiles it
+  crosses.
+- `range_read.jl` fetches only the parts of a granule that the archive needs, about 10% of
+  ATL08 and 15% of GEDI L2A. `range_bench.jl` compares that with whole downloads.
 
 ## Requirements
 
@@ -54,9 +56,11 @@ export DOWNLOAD_DIR=/mnt/RS3/download   # default: ./data/download
    pixi run tile GEDI02_A
    ```
 
-   The arguments are positional: `pixi run tile <product> [workers] [threads] [batch] [downloads]`,
-   with defaults 4 workers, 1 thread per worker, batches of 16 granules and 8 parallel
-   downloads. For example `pixi run tile GEDI02_A 6 2 24 12`.
+   The arguments are positional:
+   `pixi run tile <product> [workers] [threads] [batch] [downloads] [requests]`, with
+   defaults 4 workers, 1 thread per worker, 16 fetched granules waiting for a worker, 16
+   granules fetched at the same time and 128 simultaneous requests. For example
+   `pixi run tile GEDI02_A 8`.
 
 4. Check the progress, also while `tile` runs:
 
@@ -79,6 +83,7 @@ $ARCHIVE_DIR/<product>/granules.gpkg               search result (layer `granule
 $ARCHIVE_DIR/<product>/done.txt                    tiled granules: id, rows, tiles, empty tiles,
                                                    points outside the footprint, seconds, time
 $ARCHIVE_DIR/<product>/errors.txt                  failed granules: id, time, error
+$ARCHIVE_DIR/<product>/log.txt                     warnings, e.g. of skipped GEDI beams
 $ARCHIVE_DIR/<product>/run.pid                     lock while `tile` runs
 $ARCHIVE_DIR/<product>/N52E004/<granule>.parquet   the points of a granule in a tile
 $DOWNLOAD_DIR/<product>/<granule>.h5               downloads, removed once tiled
@@ -106,15 +111,23 @@ tile, to keep these many files small; the column descriptions are in any file wi
 
 ## How `tile` works
 
-`tile` downloads the next batch with aria2c while worker processes tile the current
-batch. A granule is added to `done.txt` only after all its tile files are written, and
-then its download is removed. Only `done.txt` says that a granule is complete: a stopped
-run can leave some tile files of a granule, which the next run writes again.
+`tile` fetches granules while worker processes tile the ones that are there. Of each
+granule only the variables of the archive scripts are fetched, with HTTP range requests,
+into a sparse `.h5` file. Other variables can read as zeros from that file, so don't use it
+for anything else. If the range requests fail, the whole file is downloaded with aria2c instead.
 
-A failed granule is written to `errors.txt` and the next run tries it again. Its
-download is kept for that, unless the file is not HDF5 or the granule failed before;
-then it is downloaded again. If a worker dies (e.g. out of memory), only its granule
-fails, and a new worker takes its place.
+A granule is added to `done.txt` only after all its tile files are written, and then its
+download is removed. Only `done.txt` says that a granule is complete: a stopped run can
+leave some tile files of a granule, which the next run writes again.
+
+A failed granule is written to `errors.txt` and the next run fetches and tries it again. If
+a worker dies (e.g. out of memory) or takes over 30 minutes for a granule, only that granule
+fails, and a new worker takes its place. After 10 failed granules in a row, e.g. without
+network or with a full disk, the run stops with exit code 1. Start it again to continue;
+granules that failed before then go last.
+
+Some GEDI granules have a beam with one attitude record less than it has shots. That beam is
+skipped, and listed in `log.txt` and as `skipped_beams` in `spacealtimetry:archive`.
 
 Each tile file is written as `<granule>.parquet.tmp.<pid>` and then renamed, so a file
 is either complete or not there. A hard stop can leave `.tmp.<pid>` files, which can be
@@ -124,6 +137,7 @@ Only the main process writes `done.txt` and `errors.txt`, one line at a time, an
 file (`run.pid`) stops a second `tile` of the same product. Different products use
 different folders, so they don't share any files.
 
-The speed is limited by the download and by the disks. More `workers` tile more granules
-at the same time, more `downloads` download more files at the same time, and a larger
-`batch` keeps more downloaded granules on disk before they are tiled.
+The speed is limited by the number of requests at the same time and by the tiling. More
+`workers` tile more granules at the same time; more `requests`, with enough `downloads` to
+use them, fetch faster. A larger `batch` keeps more fetched granules on disk before they are
+tiled. `tile` shows a progress bar; warnings go to `log.txt`.

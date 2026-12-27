@@ -4,7 +4,7 @@ Tile ICESat-2 ATL08 (v007) and GEDI L2A (v003) granules into 1x1 degree folders,
 using the archive format of `archive_atl08.jl` and `archive_gedi.jl`.
 
     julia --project=. tile.jl search <product> [--extent=minx,miny,maxx,maxy]
-    julia --project=. tile.jl run <product> [--workers=4] [--threads=1] [--batch=16] [--downloads=8]
+    julia --project=. tile.jl run <product> [--workers=4] [--threads=1] [--batch=16] [--downloads=16] [--requests=128]
     julia --project=. tile.jl status <product>
     julia --project=. tile.jl one <granule.h5>...
 
@@ -13,6 +13,7 @@ Use the pixi tasks instead, see README.md. `<product>` is ATL08 or GEDI02_A. Fil
     $ARCHIVE_DIR/<product>/granules.gpkg              search result: id, url and CMR footprint, cut at the antimeridian
     $ARCHIVE_DIR/<product>/done.txt                   tiled granules, one line each
     $ARCHIVE_DIR/<product>/errors.txt                 failed granules, tried again in the next run
+    $ARCHIVE_DIR/<product>/log.txt                    warnings of `run`, also of its workers
     $ARCHIVE_DIR/<product>/N52E004/<granule>.parquet  one file per tile the granule crosses
     $DOWNLOAD_DIR/<product>/<granule>.h5              downloads, removed once tiled
 
@@ -21,18 +22,21 @@ tile with points. Tiles without points get a valid Parquet file with zero rows, 
 tile folder shows which granules were checked. Tiles are named after their lower-left
 corner, like Copernicus DEM: N52E004 covers longitude 4 to 5 and latitude 52 to 53.
 
-`run` downloads a batch with aria2c while the workers tile the previous batch. Only this
-(master) process writes done.txt and errors.txt, and a pidfile lock allows one `run` per
+`run` fetches granules while the workers tile those that are there. Only the needed parts of
+a granule are fetched (see range_read.jl); if that fails, the whole file is downloaded with
+aria2c. Only this (master) process writes done.txt and errors.txt, and a pidfile lock allows one `run` per
 product, so ATL08 and GEDI02_A can run at the same time.
 =#
 
-using Dates, Distributed, Printf
+using Dates, Distributed, Logging, Printf
 using DataFrames, DBInterface, DuckDB, JSON
+using Base.Filesystem: JL_O_APPEND, JL_O_CREAT, JL_O_RDWR, JL_O_TRUNC, JL_O_WRONLY
 using FileWatching.Pidfile: mkpidlock
 using GeoFormatTypes: EPSG
 import GeoDataFrames
 import GeoInterface as GI
 import GeometryOps as GO
+using ProgressMeter: Progress, next!
 using SpaceAltimetry
 
 module ATL08Archive
@@ -79,6 +83,8 @@ function oneline(e)
     end
     return replace(msg, r"\s*\n\s*" => " | ")
 end
+
+include("range_read.jl")
 
 # ─── Tiles ────────────────────────────────────────────────────────────────────
 
@@ -312,11 +318,22 @@ struct TileError <: Exception
 end
 Base.showerror(io::IO, e::TileError) = print(io, e.msg)
 
+# A worker that takes longer over a granule hangs.
+const MAX_TILE_SECONDS = 1800
+
+# The system kills this process after `seconds`, also if Julia hangs; 0 turns that off.
+alarm(seconds) = ccall(:alarm, Cuint, (Cuint,), seconds)
+
 # Returns the error instead of throwing it, so it arrives as is, not in a RemoteException.
-tile_job(job) = try
-    tile_granule(job.path, job.footprint, job.outdir)
-catch e
-    TileError(oneline(e))
+function tile_job(job)
+    alarm(MAX_TILE_SECONDS)
+    try
+        return tile_granule(job.path, job.footprint, job.outdir)
+    catch e
+        return TileError(oneline(e))
+    finally
+        alarm(0)
+    end
 end
 
 # ─── Search, done and errors ──────────────────────────────────────────────────
@@ -372,6 +389,10 @@ function read_ids(fn)
 end
 read_done(adir) = read_ids(joinpath(adir, "done.txt"))
 
+# Send all log messages of this process to the end of `fn`, to keep them out of the progress
+# bar. The file is unbuffered, so processes can share it.
+log_to(fn) = global_logger(SimpleLogger(Base.Filesystem.open(fn, JL_O_WRONLY | JL_O_CREAT | JL_O_APPEND, 0o644)))
+
 # A crash can leave a line without its newline: end it, so the next line isn't glued to it.
 function end_last_line(fn)
     isfile(fn) && filesize(fn) > 0 || return
@@ -383,6 +404,9 @@ end
 # ─── Downloading and the run loop (master) ────────────────────────────────────
 
 complete(path) = isfile(path) && !isfile(path * ".aria2")
+
+# Whether Julia is exiting, e.g. on Ctrl-C or SIGTERM.
+const EXITING = Ref(false)
 
 # The running aria2c, so it can be stopped when Julia exits.
 const ARIA2C = Ref{Union{Nothing,Base.Process}}(nothing)
@@ -405,17 +429,23 @@ function download_batch(jobs, ddir; downloads = 8)
         cmd = `$(aria2c_cmd()) --input-file=$list --dir=$ddir --max-concurrent-downloads=$downloads
             --continue=true --auto-file-renaming=false --allow-overwrite=true
             --console-log-level=error --summary-interval=0 --download-result=hide --show-console-readout=false`
-        # Show the errors of aria2c: `run(...; wait = false)` discards its output by default.
-        ARIA2C[] = Base.run(pipeline(ignorestatus(cmd); stdout = stderr, stderr = stderr); wait = false)
-        wait(ARIA2C[])
+        # Not to the terminal: aria2c keeps clearing the current line there.
+        out = list * ".log"
+        open(out, "w") do io
+            ARIA2C[] = Base.run(pipeline(ignorestatus(cmd); stdout = io, stderr = io); wait = false)
+            wait(ARIA2C[])
+        end
+        # Signed urls hold a signature and the user name: never show the query.
+        said = replace(strip(read(out, String)), r"\?\S*" => "")
+        rm(out)
         code = ARIA2C[].exitcode
         ARIA2C[] = nothing
         rm(list; force = true)
         # Nothing downloaded at all is not a problem of single granules (aria2c can't start,
         # no login, server down): stop, instead of going through all batches without downloads.
         any(j -> complete(j.path), need) || error(
-            "None of the $(length(need)) downloads succeeded (aria2c exit code $code), see its errors above. " *
-            "Check the Earthdata login in ~/.netrc and try one url by hand: aria2c $(first(need).url)")
+            "None of the $(length(need)) downloads succeeded (aria2c exit code $code). " *
+            "Check the Earthdata login in ~/.netrc and try one url by hand: aria2c $(first(need).url)\n$said")
     end
     ready = filter(j -> complete(j.path), jobs)
     nfail = length(jobs) - length(ready)
@@ -424,11 +454,13 @@ function download_batch(jobs, ddir; downloads = 8)
 end
 
 # DuckDB.jl runs DuckDB on the Julia threads, so `threads` is also the DuckDB parallelism per worker.
-function start_workers(n, threads)
+# Their log messages go to the file `log`.
+function start_workers(n, threads, log)
     flags = ["--project=$(Base.active_project())", "--threads=$threads", "--heap-size-hint=4G"]
     # Connecting to a new worker failed once (ECONNREFUSED) and worked when tried again.
     ws = retry(() -> addprocs(n; exeflags = flags); delays = ExponentialBackOff(n = 3, first_delay = 5.0))()
     Distributed.remotecall_eval(Main, ws, :(include($(@__FILE__))))
+    Distributed.remotecall_eval(Main, ws, :(log_to($log); nothing))
     return ws
 end
 
@@ -439,38 +471,103 @@ catch
 end
 
 """
-Tile `jobs` on the workers `ws`, one job per worker at a time. A worker that dies (e.g.
-killed when out of memory) fails only its own job, and is replaced in `ws`.
+Fetch the granule of `job` to `job.path`: only the needed parts, or the whole file if that
+fails. One whole file is downloaded at a time; those that wait for that give up when `stopped()`.
 """
-function tile_batch(jobs, ws, threads)
-    queue = Channel{Int}(length(jobs))
-    foreach(i -> put!(queue, i), eachindex(jobs))
+function fetch_job(job, client, whole_lock, stopped)
+    complete(job.path) && return    # left by a previous run
+    try
+        fetch_granule(client, job.url, job.path)
+        return
+    catch e
+        @warn "$(basename(job.path)): range reads failed, downloading the whole file: $(oneline(e))"
+        rm(job.path * ".part"; force = true)
+    end
+    lock(whole_lock) do
+        stopped() && error("the run is stopping")
+        isempty(download_batch([job], dirname(job.path); downloads = 1)) && error("download failed")
+    end
+    return
+end
+
+# Stop after this many failed granules in a row: the network, login or a disk has a problem then.
+const MAX_FAILED = 10
+
+"""
+    process_jobs(record, jobs, ws, client; new_worker, batch, downloads)
+
+Fetch `jobs`, `downloads` at a time, and tile them on the workers `ws`, one job per worker
+at a time. At most `batch` fetched granules wait for a worker. `record(job, result)` is
+called for each job, with the result of `tile_granule` or an exception; if it throws, the run
+stops. A worker that dies (e.g. out of memory, or after `MAX_TILE_SECONDS`) fails only its
+own job, and is replaced in `ws` by `new_worker()`.
+"""
+function process_jobs(record, jobs, ws, client; new_worker, batch, downloads)
+    queue = Channel{Any}(length(jobs))
+    foreach(j -> put!(queue, j), jobs)
     close(queue)
-    results = Vector{Any}(undef, length(jobs))
-    @sync for k in eachindex(ws)
-        @async for i in queue
-            results[i] = try
-                remotecall_fetch(tile_job, ws[k], jobs[i])
+    ready = Channel{Any}(batch)
+    whole_lock = ReentrantLock()
+    failure = Ref{Any}(nothing)    # what stopped the run, if anything
+    stopped() = !isnothing(failure[]) || EXITING[]
+    # An error in any task stops all others: fetching ends, and workers finish the granule they are at.
+    function stop(e)
+        isnothing(failure[]) && (failure[] = e)
+        close(ready)
+    end
+    function fetcher()
+        for job in queue
+            stopped() && break
+            try
+                fetch_job(job, client, whole_lock, stopped)
+            catch e
+                stopped() && break    # not a problem of this granule
+                record(job, e)
+                continue
+            end
+            stopped() && break
+            put!(ready, job)
+        end
+    end
+    function tiler(k)
+        for job in ready
+            stopped() && break
+            r = try
+                remotecall_fetch(tile_job, ws[k], job)
             catch e
                 e
             end
-            if results[i] isa Exception && !alive(ws[k])
-                @warn "Worker $(ws[k]) died on $(basename(jobs[i].path)), starting a new one"
-                ws[k] = only(start_workers(1, threads))
+            # When Julia exits, it stops the workers: don't start new ones, they would stay.
+            EXITING[] && break
+            if r isa Exception && !alive(ws[k])
+                @warn "Worker $(ws[k]) died on $(basename(job.path)), starting a new one"
+                ws[k] = new_worker()
             end
+            record(job, r)
         end
     end
-    return results
-end
-
-is_hdf5(path) = try
-    SpaceAltimetry.HDF5.ishdf5(path)
-catch
-    false
+    guarded(f) = try
+        f()
+    catch e
+        stop(e)
+    end
+    @sync begin
+        for k in eachindex(ws)
+            @async guarded(() -> tiler(k))
+        end
+        @async begin
+            @sync for _ in 1:downloads
+                @async guarded(fetcher)
+            end
+            close(ready)    # the tilers finish what is still in there
+        end
+    end
+    isnothing(failure[]) || throw(failure[])
+    return
 end
 
 """Tile all granules of granules.gpkg that are not in done.txt."""
-function run_tiling(product; workers = 4, threads = 1, batch = 16, downloads = 8)
+function run_tiling(product; workers = 4, threads = 1, batch = 16, downloads = 16, requests = 128)
     adir, ddir = archive_dir(product), download_dir(product)
     mkpath(adir)
     mkpath(ddir)
@@ -480,66 +577,67 @@ function run_tiling(product; workers = 4, threads = 1, batch = 16, downloads = 8
     catch e
         error("Another `run` of $product is busy, or was killed less than a minute ago (lock $(joinpath(adir, "run.pid"))): $(oneline(e))")
     end
-    atexit(stop_aria2c)  # Julia exits on Ctrl-C/SIGTERM without running `finally`
     ws = Int[]
     try
         granules = read_granules(adir)
         done = read_done(adir)
-        failed = read_ids(joinpath(adir, "errors.txt"))
-        # Downloads left by a run that stopped between writing done.txt and removing them.
+        # Downloads left by a run that stopped between writing done.txt and removing them,
+        # and range reads that were not complete.
         for f in readdir(ddir; join = true)
-            basename(f) in done && rm(f)
+            (basename(f) in done || endswith(f, ".h5.part")) && rm(f)
         end
         todo = granules[.!in.(granules.id, Ref(done)), :]
         @info "$product: $(nrow(granules)) granules, $(length(done)) done, $(nrow(todo)) to do; archive $adir, downloads $ddir"
         nrow(todo) == 0 && return
+        # Those that failed before go last, so they can't stop each new run at its start.
+        sort!(todo, :id; by = in(read_ids(joinpath(adir, "errors.txt"))), alg = MergeSort)
         jobs = [(; path = joinpath(ddir, r.id), r.url, r.footprint, outdir = adir) for r in eachrow(todo)]
-        batches = collect(Iterators.partition(jobs, batch))
-        append!(ws, start_workers(workers, threads))
+        logfile = joinpath(adir, "log.txt")
+        append!(ws, start_workers(workers, threads, logfile))
+        log_to(logfile)
+        # Julia exits on Ctrl-C/SIGTERM without running `finally`. The last `atexit` runs first,
+        # so this has to come after that of Distributed, which stops the workers.
+        atexit(() -> (EXITING[] = true; stop_aria2c()))
+        client = Client(; requests)
 
         foreach(end_last_line, (joinpath(adir, "done.txt"), joinpath(adir, "errors.txt")))
         donef = open(joinpath(adir, "done.txt"), "a")
         errf = open(joinpath(adir, "errors.txt"), "a")
-        t0 = time()
-        ndone = nerr = nfiles = nrows = 0
-        next = @async download_batch(batches[1], ddir; downloads)
-        try
-            for i in eachindex(batches)
-                ready = fetch(next)
-                i < length(batches) && (next = @async download_batch(batches[i+1], ddir; downloads))
-                results = tile_batch(ready, ws, threads)
-                for (job, r) in zip(ready, results)
-                    stamp = Dates.format(now(), "yyyy-mm-ddTHH:MM:SS")
-                    id = basename(job.path)
-                    if r isa Exception
-                        nerr += 1
-                        msg = oneline(r)
-                        println(errf, join((id, stamp, msg), '\t'))
-                        flush(errf)
-                        # Keep the download for a retry without downloading, unless it isn't
-                        # HDF5 or it failed before: then download it again in the next run.
-                        if !is_hdf5(job.path) || id in failed
-                            rm(job.path; force = true)
-                            msg *= " (download removed)"
-                        end
-                        push!(failed, id)
-                        @warn "$id: $msg"
-                    else
-                        # One write per line, flushed, before the download is removed.
-                        write(donef, join((r.id, r.rows, r.ntiles, r.nempty, r.outside, @sprintf("%.1f", r.seconds), stamp), '\t') * "\n")
-                        flush(donef)
-                        rm(job.path; force = true)
-                        r.outside > 0 && @warn "$(r.id): $(r.outside) points outside the footprint tiles"
-                        ndone += 1
-                        nfiles += r.ntiles
-                        nrows += r.rows
-                    end
-                end
-                el = time() - t0
-                @info @sprintf("%s batch %d/%d: %d done, %d errors, %d tile files, %.1fM points, %.0f granules/h",
-                    Dates.format(now(), "yyyy-mm-dd HH:MM"), i, length(batches), ndone, nerr, nfiles, nrows / 1e6, ndone / el * 3600)
+        ndone = nerr = nfiles = nrows = failed_in_a_row = 0
+        # One line per minute if the output is not a terminal.
+        bar = Progress(length(jobs) + length(done); start = length(done), desc = "$product ", dt = stderr isa Base.TTY ? 1 : 60)
+        function record(job, r)
+            stamp = Dates.format(now(), "yyyy-mm-ddTHH:MM:SS")
+            id = basename(job.path)
+            if r isa Exception
+                nerr += 1
+                failed_in_a_row += 1
+                msg = oneline(r)
+                write(errf, join((id, stamp, msg), '\t') * "\n")
+                flush(errf)
+                # Fetched again in the next run; a partial download of aria2c is continued then.
+                complete(job.path) && rm(job.path)
+            else
+                # One write per line, flushed, before the download is removed.
+                write(donef, join((r.id, r.rows, r.ntiles, r.nempty, r.outside, @sprintf("%.1f", r.seconds), stamp), '\t') * "\n")
+                flush(donef)
+                rm(job.path; force = true)
+                r.outside > 0 && @warn "$(r.id): $(r.outside) points outside the footprint tiles"
+                ndone += 1
+                nfiles += r.ntiles
+                nrows += r.rows
+                failed_in_a_row = 0
             end
+            next!(bar; desc = "$product ($nerr errors) ")
+            failed_in_a_row >= MAX_FAILED && error("The last $failed_in_a_row granules failed: check the network, " *
+                "the Earthdata login in ~/.netrc and the disks. Last error: $(oneline(r))")
+        end
+        try
+            process_jobs(record, jobs, ws, client; batch, downloads,
+                new_worker = () -> only(start_workers(1, threads, logfile)))
         finally
+            @printf(stderr, "\n%s: %d done, %d errors, %d tile files, %.1fM points, %.1f GB fetched with range reads\n",
+                product, ndone, nerr, nfiles, nrows / 1e6, client.nbytes[] / 1e9)
             close(donef)
             close(errf)
         end
@@ -611,7 +709,8 @@ function main(args)
             workers = parse(Int, get(opts, "workers", "4")),
             threads = parse(Int, get(opts, "threads", "1")),
             batch = parse(Int, get(opts, "batch", "16")),
-            downloads = parse(Int, get(opts, "downloads", "8")))
+            downloads = parse(Int, get(opts, "downloads", "16")),
+            requests = parse(Int, get(opts, "requests", "128")))
     elseif cmd == "status"
         status(product)
     else

@@ -280,6 +280,11 @@ end
     SL.materialize!(df)
     @test df.classification isa Vector{String}
 
+    df = DataFrame(flag = CategoricalArray(["water", missing, "no_water"]))
+    SL.materialize!(df)
+    @test df.flag isa Vector{Union{Missing,String}}
+    @test isequal(df.flag, ["water", missing, "no_water"])
+
     mktempdir() do dir
         atl03_subset = joinpath(dir, replace(basename(ATL03_fn), ".h5" => "_subsetted.h5"))
         atl08_subset = joinpath(dir, replace(basename(ATL08_fn), ".h5" => "_subsetted.h5"))
@@ -340,7 +345,7 @@ end
     @test length(fpoints[1].height) == 35
 
     df = reduce(vcat, DataFrame.(points))
-    @test minimum(df.datetime) == Dates.DateTime("2022-04-04T10:43:41.628")
+    @test minimum(df.datetime) == Dates.DateTime("2022-04-04T10:43:23.628")
     @test all(in.(df.detector_id, Ref(1:6)))
 
     df = reduce(vcat, DataFrame.(points))
