@@ -1,9 +1,10 @@
 # Operations
 
-An operation changes a table. There are two kinds:
+An operation changes a table. There are three kinds:
 
 - A filter removes rows, for example the rows of low quality.
 - A transform changes the values in columns, for example it converts heights to another reference surface.
+- A join adds columns from another granule, for example the ATL08 class of each ATL03 photon. It keeps all rows.
 
 ## Available operations
 
@@ -16,6 +17,7 @@ An operation changes a table. There are two kinds:
 | [`ICESat.SaturationCorrect()`](@ref ICESat.SaturationCorrect) | transform | GLAH06, GLAH14 | Adds the saturation correction to `height` |
 | [`ICESat.TopexToWGS84()`](@ref ICESat.TopexToWGS84) | transform | GLAH06, GLAH14 | Converts `height` from the TOPEX/Poseidon ellipsoid to the WGS84 ellipsoid |
 | [`ICESat2.Quality()`](@ref ICESat2.Quality) | filter | ATL03, ATL06, ATL08 | Keeps the rows that the product marks as good quality |
+| [`ICESat2.Classify(atl08)`](@ref ICESat2.Classify) | join | ATL03 | Adds the `classification` column, with the class that the ATL08 granule `atl08` gives each photon |
 | [`GEDI.Quality()`](@ref GEDI.Quality) | filter | L2A | Keeps the shots that pass the L2A quality checks |
 | [`GEDI.Sensitivity(gt)`](@ref GEDI.Sensitivity) | filter | L2A | Keeps the shots with a `sensitivity` above `gt` (0.9 by default) and at most 1 |
 
@@ -70,6 +72,32 @@ quality flags. At the end of the pipe, SpaceAltimetry reads all these columns
 from the file one time. Then it applies the operations from left to right. To
 get the tables of SpaceAltimetry instead of a `DataFrame`, end the pipe with
 `collect`.
+
+The column metadata of the pipe, which `colmetadata` and `DataFrame` give, is
+the metadata in the file, changed by the operations. A transform adds a
+sentence to the `description` of each column that it changes, such as "SpaceAltimetry
+converted this height to the EGM2008 geoid with ToEGM2008()." A join adds the
+metadata of its columns.
+
+## Join another granule
+
+A join adds columns from another granule. This example adds the ATL08 class of
+each photon to an ATL03 table, and then keeps the photons of good quality. The
+photons that ATL08 did not classify get `missing`:
+
+```julia
+atl03 = granule("ATL03_20201121151145_08920913_007_01.h5")
+atl08 = granule("ATL08_20201121151145_08920913_007_01.h5")
+
+df = table(atl03; tracks=["gt3l"]) |>
+    ICESat2.Classify(atl08) |>
+    ICESat2.Quality() |>
+    DataFrame
+```
+
+A join reads the other granule for each track of the table, and it needs all
+rows of the track. Put it first in a pipe on `table(g)`, before filters and
+transforms. After `DataFrame` or `collect`, the table does not have the tracks.
 
 ## filter and map
 

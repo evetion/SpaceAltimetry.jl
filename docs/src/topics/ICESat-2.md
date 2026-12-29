@@ -10,6 +10,9 @@ See their [website](https://icesat-2.gsfc.nasa.gov).
 Use [`ICESat2.Quality`](@ref) with [`filter`](@ref) or in an operation pipeline to
 retain the quality subset defined by ATL03, ATL06, or ATL08.
 
+Use [`ICESat2.Classify`](@ref) in an operation pipeline to add the ATL08 class
+(noise, ground, canopy or top of canopy) of each ATL03 photon.
+
 [^markus]: Markus, Thorsten, Tom Neumann, Anthony Martino, Waleed Abdalati, Kelly Brunt, Beata Csatho, Sinead Farrell, et al. 2017. "The Ice, Cloud, and Land Elevation Satellite-2 (ICESat-2): Science Requirements, Concept, and Implementation." Remote Sensing of Environment 190 (March): 260–73. https://doi.org/10/gg3f7c.
 
 ## Coverage

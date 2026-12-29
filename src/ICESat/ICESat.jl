@@ -115,12 +115,13 @@ using ..SpaceAltimetry:
     ICESat_Granule,
     Variable,
     _colnames,
+    _describe!,
     _namevar,
     icesat_quality,
     icesat_saturation_correct!,
     topex_to_wgs84!,
     topex_to_wgs84_ellipsoid
-import ..SpaceAltimetry: _inputs, _mask, _run!
+import ..SpaceAltimetry: _colmetadata!, _inputs, _mask, _run!
 
 export Quality, SaturationCorrect, TopexToWGS84
 
@@ -147,6 +148,13 @@ function _run!(::TopexToWGS84, cols)
     end
     topex_to_wgs84!(pipe, lon, lat, Tables.getcolumn(cols, :height))
 end
+function _colmetadata!(meta, ::TopexToWGS84, source)
+    for col in (:height, :height_reference)
+        haskey(meta, col) && _describe!(meta, col,
+            "SpaceAltimetry converted this height from the TOPEX/Poseidon ellipsoid to the WGS84 ellipsoid with ICESat.TopexToWGS84().")
+    end
+    return meta
+end
 
 """
     SaturationCorrect()
@@ -163,6 +171,10 @@ _run!(::SaturationCorrect, cols) = icesat_saturation_correct!(
     Tables.getcolumn(cols, :height),
     Tables.getcolumn(cols, :saturation_correction),
 )
+function _colmetadata!(meta, ::SaturationCorrect, source)
+    _describe!(meta, :height, "SpaceAltimetry added the saturation correction to this height with ICESat.SaturationCorrect().")
+    return meta
+end
 
 """
     Quality()

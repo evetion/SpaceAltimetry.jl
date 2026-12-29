@@ -211,10 +211,10 @@ end
 module ICESat2
 
 using Tables: Tables
-using ..SpaceAltimetry: Filter, ICESat2_Granule, _namevar, _var
+using ..SpaceAltimetry: Filter, ICESat2_Granule, Join, _namevar, _var
 import ..SpaceAltimetry: _inputs, _mask
 
-export Quality
+export Quality, Classify
 
 """
     Quality()
@@ -250,5 +250,30 @@ function _mask(::Quality, cols)
     end
     return mask
 end
+
+"""
+    Classify(atl08 = nothing)
+
+Join: add the `classification` column to an ATL03 table, with the class that the
+ATL08 granule `atl08` gives each photon. The class names come from the ATL08 file
+(the `flag_meanings` of `classed_pc_flag`): `"noise"`, `"ground"`, `"canopy"` and
+`"top_of_canopy"`. The photons that ATL08 did not classify get `missing`. Without
+`atl08`, `Classify` uses the ATL08 granule that `convert(:ATL08, g)` gives for the
+ATL03 granule `g`.
+
+```julia
+df = table(atl03) |> ICESat2.Classify(atl08) |> ICESat2.Quality() |> DataFrame
+```
+
+ATL08 identifies each photon by its ATL03 segment and its index in that segment, so
+`Classify` needs all photons of each track. Put it first in the pipe, before
+filters and transforms. `Classify` reads the `segment` column if the table does not
+have it. If the ATL08 granule has no classes for a track, the photons of that track
+get `missing`, with a warning.
+"""
+struct Classify <: Join
+    atl08::Union{ICESat2_Granule{:ATL08},Nothing}
+end
+Classify() = Classify(nothing)
 
 end # module ICESat2

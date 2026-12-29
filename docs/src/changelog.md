@@ -12,13 +12,17 @@
 - With Makie loaded, `plot(t)` gives a 3D plot of a granule, of the result of `table(g)`, or of the result of an operation, such as `plot(table(g) |> ICESat2.Quality())`. `plot!(ax, t)` adds the plot to an existing axis. The keywords are `color` (a column name, or a color such as `:red`), `step`, `tracks` and `zscale`, and the keywords of Makie's `scatter` also work.
 - `Extent` is re-exported, so `search(...; extent = Extent(...))` works without adding Extents.jl (#117).
 - `Variable`, `Attribute` and the transforms `ToDateTime`, `ToDateTimeConst`, `ToBool`, `InvertBool`, `SliceRow` and `ExpandDims` are exported, and have docstrings (#121).
+- `Join` is a new kind of operation, next to `Filter` and `Transform`. A join adds columns from another granule and keeps all rows. It needs all rows of each track, so it comes first in a pipe on `table(g)`, before filters and transforms.
+- `ICESat2.Classify(atl08)` is a join that adds the `classification` column to an ATL03 table, as in `table(atl03) |> ICESat2.Classify(atl08) |> DataFrame`. The classes have the names in the ATL08 file: "noise", "ground", "canopy" and "top_of_canopy". A photon without a class is `missing`. The column has the metadata of `classed_pc_flag` in the ATL08 file. Without `atl08`, it uses the ATL08 granule that `convert(:ATL08, g)` gives.
 
 ### Changed
 - `search(:GEDI, ...)` returns GEDI version 3 granules by default; pass `version = 2` for version 2.
+- A transform in a pipe changes the column metadata of the columns that it changes. It adds a sentence to their `description`. `ToEGM2008` also sets the `standard_name` of `height` to "height_above_geoid", and `ToLongitude180` sets the `valid_min` and `valid_max` of `longitude` to −180 and 180. Before, the column metadata was always the metadata in the file.
 
 ### Deprecated
 - `points(g)`, and using a granule as a table (`DataFrame(g)`), which calls `points`. Use `table(g)` and `DataFrame(table(g))`; see the migration guide.
 - `gedi_l2a_canopy_variables()` without a version. Pass the product version or the granule, as in `gedi_l2a_canopy_variables(version = 3)` or `gedi_l2a_canopy_variables(g)`. Without them it still returns the version 2 variables.
+- `classify(atl03, atl08)`. Use `table(atl03) |> ICESat2.Classify(atl08)`; see the migration guide.
 
 ### Fixed
 - The README and docs examples ran only with Extents.jl and DataFrames.jl added to the environment, and the README added a variable from the dataset `h_te_slope`, which doesn't exist; the ATL08 dataset is `land_segments/terrain/terrain_slope` (#117, #121).

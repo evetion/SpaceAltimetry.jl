@@ -6,6 +6,7 @@
 Operation
 Filter
 Transform
+Join
 SpaceAltimetry.OperationPipeline
 filter(::Filter, ::SpaceAltimetry.OpTable)
 filter!(::Filter, ::SpaceAltimetry.OpTable)
@@ -17,6 +18,7 @@ ICESat.Quality
 ICESat.SaturationCorrect
 ICESat.TopexToWGS84
 ICESat2.Quality
+ICESat2.Classify
 GEDI.Quality
 GEDI.Sensitivity
 ```

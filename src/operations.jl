@@ -1,11 +1,16 @@
 # ─── Operations: declarative filters and column transforms ───────────────────
 #
-# An `Operation` declares which columns it needs (`_inputs`) and is either a
-# `Filter` (masks rows) or a `Transform` (overwrites columns). The kind is
-# encoded in the type hierarchy, not a runtime flag:
+# An `Operation` declares which columns it needs (`_inputs`) and is a `Filter`
+# (masks rows), a `Transform` (overwrites columns) or a `Join` (adds columns from
+# another granule). The kind is encoded in the type hierarchy, not a runtime flag:
 #
 #   abstract type Filter    <: Operation end   # implements `_mask(op, cols)`
 #   abstract type Transform <: Operation end   # implements `_run!(op, cols)`
+#   abstract type Join      <: Operation end   # implements `_join(op, cols, source)`
+#
+# A `Join` needs the `GranuleSource` (granule and track) and all rows of each
+# partition, so it only works first in a lazy pipeline (`t |> op`), not on a
+# materialized table.
 #
 # Why this exists: the generic `H5Table` reader is decoupled from product
 # semantics, so post-processing used to probe columns at runtime
@@ -28,12 +33,13 @@
 # all defined before any product subtypes `Operation`.
 #
 # Only the operation *types* are public; the interface functions
-# (`_inputs`/`_mask`/`_run!`) are package-internal.
+# (`_inputs`/`_mask`/`_run!`/`_join`) are package-internal.
 #
 # Verbs (extending Base, mirroring the mutating/non-mutating split):
 #   filter(op, t) / filter!(op, t)   — `Filter` ops → subset rows
 #   map(op, t)    / map!(op, t)      — `Transform` ops → overwrite columns
-#   t |> op1 |> op2 |> collect       — lazy pipeline, materialized once at sink
+#   t |> op1 |> op2 |> collect       — lazy pipeline, materialized once at sink;
+#                                      the only verb for `Join` ops
 # Using the wrong verb for an op's kind is a `MethodError`.
 #
 # The non-mutating verbs accept lazy `H5Table`/`PartitionedH5Table` (auto-pull +
@@ -43,9 +49,10 @@
 """
     abstract type Operation
 
-An operation changes a table. A [`Filter`](@ref) removes rows, and a
-[`Transform`](@ref) changes the values in columns. Apply an operation with a pipe,
-as in `table(g) |> op |> DataFrame`, or with [`filter`](@ref) and [`map`](@ref).
+An operation changes a table. A [`Filter`](@ref) removes rows, a
+[`Transform`](@ref) changes the values in columns, and a [`Join`](@ref) adds
+columns from another granule. Apply an operation with a pipe, as in
+`table(g) |> op |> DataFrame`, or with [`filter`](@ref) and [`map`](@ref).
 See the Operations guide for the list of operations.
 """
 abstract type Operation end
@@ -68,18 +75,45 @@ An [`Operation`](@ref) that overwrites columns. Apply it with a pipe, or with
 abstract type Transform <: Operation end
 
 """
+    abstract type Join <: Operation
+
+An [`Operation`](@ref) that adds columns from another granule, such as
+[`ICESat2.Classify`](@ref). It keeps all rows, in the same order. Apply it with a
+pipe on a table from [`table`](@ref), as in `table(g) |> op |> DataFrame`. A join
+needs all rows of each track, so it comes first in the pipe, before filters and
+transforms. Implements the internal `_join(op, cols, source)`, which returns the
+new columns of one track.
+"""
+abstract type Join <: Operation end
+
+"""
+    _join(op::Join, cols, source::GranuleSource) -> NamedTuple
+
+The columns that `op` adds to `cols`, the columns of the track `source.track` of
+the granule `source.granule`. Each new column has one value for each row of `cols`.
+"""
+function _join end
+
+# Names added by an operation, in the order they appear in its result.
+_output_names(::Operation) = ()
+
+"""
     table(g) |> op1 |> op2 |> collect
     table(g) |> op1 |> op2 |> DataFrame
 
 Lazy operation chain. Piped operations on an `H5Table`/`PartitionedH5Table`
-record the requested filters/transforms and defer reading until a materializing
+record the requested operations and defer reading until a materializing
 sink such as `collect` or `DataFrame`. All required columns are auto-pulled
 before materialization, so later operations can still use granule context.
 """
 struct OperationPipeline{S,O<:Tuple}
     source::S
     ops::O
+    # The metadata of the columns, made on first use (see `_colmetadata`)
+    colmetadata::Base.RefValue{Union{Nothing,Dict{Symbol,Dict{String,Any}}}}
 end
+OperationPipeline(source, ops) =
+    OperationPipeline(source, ops, Ref{Union{Nothing,Dict{Symbol,Dict{String,Any}}}}(nothing))
 
 """
     _inputs(op::Operation, granule) -> Vector{Variable}
@@ -207,8 +241,18 @@ _copytable(t::DataFrame) = copy(t)
 
 (op::Operation)(t::LazyOpTable) = OperationPipeline(t, (op,))
 (op::Operation)(p::OperationPipeline) = OperationPipeline(p.source, (p.ops..., op))
+function (op::Join)(p::OperationPipeline)
+    all(o -> o isa Join, p.ops) || throw(ArgumentError(
+        "$(typeof(op)) needs all rows of each track, so put it first in the pipe, before filters and transforms.",
+    ))
+    return OperationPipeline(p.source, (p.ops..., op))
+end
 (op::Filter)(t::MaterializedOpTable) = filter(op, t)
 (op::Transform)(t::MaterializedOpTable) = map(op, t)
+(op::Join)(::MaterializedOpTable) = throw(ArgumentError(
+    "$(typeof(op)) needs the track of each partition, which a materialized table does not have. " *
+    "Use it in a pipe on `table(g)`, before `DataFrame` or `collect`.",
+))
 
 Tables.istable(::Type{<:OperationPipeline}) = true
 Tables.columnaccess(::Type{<:OperationPipeline}) = true
@@ -219,11 +263,59 @@ DataAPI.metadata(p::OperationPipeline, key::String; style = false) =
     DataAPI.metadata(p.source, key; style)
 DataAPI.colmetadatasupport(::Type{<:OperationPipeline}) = (read = true, write = false)
 _metadata_source(p::OperationPipeline) = _augment(p.source, _inputs(p.ops, _opgranule(p.source)))
-DataAPI.colmetadatakeys(p::OperationPipeline) = DataAPI.colmetadatakeys(_metadata_source(p))
-DataAPI.colmetadata(p::OperationPipeline, col; style = false) =
-    DataAPI.colmetadata(_metadata_source(p), col; style)
-DataAPI.colmetadata(p::OperationPipeline, col, key::String; style = false) =
-    DataAPI.colmetadata(_metadata_source(p), col, key; style)
+
+"""
+    _colmetadata!(meta, op::Operation, source) -> meta
+
+Update `meta`, the metadata of each column of the lazy table `source`, for the
+change that `op` makes. A join adds the metadata of its columns, and a transform
+updates the metadata of the columns that it changes. The default changes nothing.
+"""
+_colmetadata!(meta, ::Operation, source) = meta
+
+# Add `sentence` to the description of the column `col`, for a transform that changes it
+function _describe!(meta, col, sentence)
+    m = get!(Dict{String,Any}, meta, col)
+    m["description"] = haskey(m, "description") ? string(m["description"], " ", sentence) : sentence
+    return m
+end
+
+# The metadata of each column: the attributes in the file, updated by each operation in
+# order. `DataFrame` asks for each key of each column, so the pipeline keeps the result.
+function _colmetadata(p::OperationPipeline)
+    isnothing(p.colmetadata[]) || return p.colmetadata[]
+    source = _metadata_source(p)
+    meta = Dict{Symbol,Dict{String,Any}}(
+        col => DataAPI.colmetadata(source, col) for col in keys(DataAPI.colmetadatakeys(source))
+    )
+    foreach(op -> _colmetadata!(meta, op, p.source), p.ops)
+    return p.colmetadata[] = meta
+end
+# A column by its name, or by its position in the table
+function _colname(p::OperationPipeline, col::Integer)
+    names = Tables.columnnames(_metadata_source(p))
+    for op in p.ops
+        append!(names, _output_names(op))
+    end
+    return unique!(names)[col]
+end
+_colname(::OperationPipeline, col) = Symbol(col)
+function _colmetadata(p::OperationPipeline, col)
+    meta = _colmetadata(p)
+    name = _colname(p, col)
+    haskey(meta, name) || throw(ArgumentError("Column $col not found"))
+    return meta[name]
+end
+DataAPI.colmetadatakeys(p::OperationPipeline) = Dict(col => collect(keys(m)) for (col, m) in _colmetadata(p))
+# Keep mutable metadata values in the cache separate from the values returned to callers.
+function DataAPI.colmetadata(p::OperationPipeline, col; style = false)
+    meta = deepcopy(_colmetadata(p, col))
+    return style ? Dict(key => (value, :note) for (key, value) in meta) : meta
+end
+function DataAPI.colmetadata(p::OperationPipeline, col, key::String; style = false)
+    value = deepcopy(_colmetadata(p, col)[key])
+    return style ? (value, :note) : value
+end
 
 function _inputs(ops::Tuple, granule)
     need = Variable[]
@@ -236,13 +328,20 @@ function _inputs(ops::Tuple, granule)
     return need
 end
 
-_apply(op::Filter, t) = _filter_rows(op, t)
-_apply(op::Transform, t) = (_transform!(op, t); t)
+_apply(op::Filter, t, source) = _filter_rows(op, t)
+_apply(op::Transform, t, source) = (_transform!(op, t); t)
+# The partitions of `t` and of its lazy `source` are the same tracks, in the same order
+function _apply(op::Join, t::PartitionedTable, source::H5Tables.PartitionedH5Table)
+    parts = map(t.tables, Tuple(source.tables)) do cols, part
+        merge(cols, _join(op, cols, getfield(part, :f)))
+    end
+    return PartitionedTable(parts, _granule(t))
+end
 
 function Base.collect(p::OperationPipeline)
     t = _materialize_for(p.source, _inputs(p.ops, _opgranule(p.source)))
     for op in p.ops
-        t = _apply(op, t)
+        t = _apply(op, t, p.source)
     end
     return t
 end
@@ -384,3 +483,9 @@ function _run!(::ToLongitude180, cols)
 end
 H5Tables.resolve_transform(::ToLongitude180, ::HDF5.File, ::AbstractString) =
     data -> map!(_longitude180, similar(data), data)
+function _colmetadata!(meta, ::ToLongitude180, source)
+    lon = _describe!(meta, :longitude, "SpaceAltimetry shifted this longitude to -180° to 180° with ToLongitude180().")
+    haskey(lon, "valid_min") && (lon["valid_min"] = -180.0)
+    haskey(lon, "valid_max") && (lon["valid_max"] = 180.0)
+    return meta
+end
